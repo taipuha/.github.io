@@ -1,0 +1,93 @@
+name: Build Screen Stream
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        continue-on-error: true
+      # Hosted Ubuntu images already include the Android SDK. This fallback lets the job
+      # proceed using that SDK if setup-android itself hits a transient setup failure.
+      - name: Install Android platform and build tools
+        run: |
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$(command -v sdkmanager)"; fi
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build Android APK
+        working-directory: android
+        shell: bash
+        run: |
+          set +e
+          gradle --no-daemon assembleDebug 2>&1 | tee "$RUNNER_TEMP/android-build.log"
+          result=${PIPESTATUS[0]}
+          echo "ANDROID_BUILD_RESULT=$result" >> "$GITHUB_ENV"
+          exit "$result"
+      - name: Surface Android compiler diagnostics
+        if: failure()
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/android-build.log" ]; then
+            sed -E 's/\x1B\[[0-9;]*[[:alpha:]]//g' "$RUNNER_TEMP/android-build.log" | grep -Ei '(could not|received status|failure|error:|unable|timed out|unknown host|not found|failed to|exception|requires|e: |Execution failed|BUILD FAILED|Caused by:)' | tail -40 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+      - name: Preserve Android build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-build-log
+          path: ${{ runner.temp }}/android-build.log
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet publish Server/Server.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-server
+          path: publish/Server.exe
+          if-no-files-found: error
+  release:
+    if: github.event_name == 'workflow_dispatch'
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-apk
+          path: artifacts
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-server
+          path: artifacts
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: screenstream-${{ github.run_number }}
+          name: Screen Stream ${{ github.run_number }}
+          files: |
+            artifacts/app-debug.apk
+            artifacts/Server.exe

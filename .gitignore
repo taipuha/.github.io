@@ -1,0 +1,15 @@
+build/
+.gradle/
+obj/
+bin/
+node_modules/
+.idea/
+local.properties
+*.apk
+*.exe
+*.dll
+*.so
+*.jar
+*.aar
+*.log
+*.tmp
