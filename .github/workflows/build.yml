@@ -28,8 +28,22 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - working-directory: android
-        run: gradle --no-daemon assembleDebug
+      - name: Build Android APK
+        working-directory: android
+        shell: bash
+        run: |
+          set +e
+          gradle --no-daemon assembleDebug 2>&1 | tee "$RUNNER_TEMP/android-build.log"
+          result=${PIPESTATUS[0]}
+          echo "ANDROID_BUILD_RESULT=$result" >> "$GITHUB_ENV"
+          exit "$result"
+      - name: Preserve Android build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-build-log
+          path: ${{ runner.temp }}/android-build.log
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: android-apk
