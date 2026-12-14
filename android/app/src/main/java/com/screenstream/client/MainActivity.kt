@@ -2,6 +2,7 @@ package com.screenstream.client
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -14,6 +15,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,8 +36,13 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -74,10 +82,14 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun ScreenStreamApp() {
-    val colors = if (isSystemInDarkTheme()) {
-        darkColorScheme(primary = BrandPurple, background = Color(0xFF1E1E2E), surface = Color(0xFF272738))
+    val dark = isSystemInDarkTheme()
+    val colors = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (dark) dynamicDarkColorScheme(androidx.compose.ui.platform.LocalContext.current)
+        else dynamicLightColorScheme(androidx.compose.ui.platform.LocalContext.current)
+    } else if (dark) {
+        darkColorScheme(primary = BrandPurple, background = Color(0xFF171720), surface = Color(0xFF22222E))
     } else {
-        lightColorScheme(primary = BrandPurple)
+        lightColorScheme(primary = BrandPurple, background = Color(0xFFF7F6FB), surface = Color.White)
     }
     MaterialTheme(colorScheme = colors) {
         ScreenStreamContent()
@@ -221,38 +233,90 @@ private fun ConnectionScreen(
     onConnect: () -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(24.dp),
+        modifier = Modifier.fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 28.dp),
         verticalArrangement = Arrangement.Center
     ) {
-        Text("SCREEN STREAM", color = BrandPurple, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-        Spacer(Modifier.height(24.dp))
-        Text("Трансляция экрана", fontSize = 30.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
-        Text("Соединение по USB-модему или в одной Wi‑Fi сети.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(24.dp))
-        Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            AppMark(Modifier.size(46.dp))
+            Column {
+                Text("SCREEN STREAM", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, fontSize = 13.sp)
+                Text("Экран компьютера на телефоне", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            }
+        }
+        Spacer(Modifier.height(38.dp))
+        Text("Экран ПК. На телефоне.", fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+        Spacer(Modifier.height(10.dp))
+        Text("Передавайте изображение по кабелю или локальной Wi‑Fi сети — напрямую, без облака.", fontSize = 15.sp, lineHeight = 22.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(28.dp))
+        Card(
+            shape = RoundedCornerShape(22.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        ) {
             Column(Modifier.padding(20.dp)) {
+                Text("ПОДКЛЮЧЕНИЕ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.3.sp)
+                Spacer(Modifier.height(16.dp))
                 OutlinedTextField(
                     value = address,
                     onValueChange = onAddressChange,
-                    label = { Text("IP:порт") },
+                    label = { Text("IP-адрес и порт") },
                     placeholder = { Text("192.168.1.10:5050") },
                     singleLine = true,
                     isError = error.isNotEmpty(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp)
                 )
                 if (error.isNotEmpty()) {
-                    Text(error, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+                    Text(error, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, modifier = Modifier.padding(top = 7.dp))
                 }
                 Spacer(Modifier.height(16.dp))
-                Button(onClick = onConnect, enabled = !connecting, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
-                    Text(if (connecting) "Подключение…" else "Подключиться", fontWeight = FontWeight.SemiBold)
+                Button(
+                    onClick = onConnect,
+                    enabled = !connecting,
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(15.dp)
+                ) {
+                    Text(if (connecting) "Подключение…" else "Подключиться", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                 }
-                Spacer(Modifier.height(12.dp))
-                Text("USB: включите USB-модем на телефоне. На ПК используйте адрес RNDIS из окна сервера. Трафик не зашифрован.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        Spacer(Modifier.height(16.dp))
+        Card(
+            shape = RoundedCornerShape(18.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
+        ) {
+            Column(Modifier.padding(horizontal = 18.dp, vertical = 15.dp)) {
+                Text("ПО КАБЕЛЮ", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Spacer(Modifier.height(4.dp))
+                Text("Включите USB-модем на телефоне, запустите сервер на ПК и введите его RNDIS-адрес.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 18.sp)
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        Text("Прямое соединение · без интернета · трафик не зашифрован", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 16.sp)
+    }
+}
+
+@Composable
+private fun AppMark(modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val round = androidx.compose.ui.geometry.CornerRadius(size.width * 0.28f)
+        drawRoundRect(color = BrandPurple, cornerRadius = round)
+        val inset = size.width * 0.24f
+        drawRoundRect(
+            color = Color.White,
+            topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
+            size = androidx.compose.ui.geometry.Size(size.width - inset * 2, size.height - inset * 2),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.width * 0.09f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.width * 0.055f)
+        )
+        drawLine(Color.White, androidx.compose.ui.geometry.Offset(size.width * 0.36f, size.height * 0.67f), androidx.compose.ui.geometry.Offset(size.width * 0.48f, size.height * 0.53f), size.width * 0.055f)
+        drawLine(Color.White, androidx.compose.ui.geometry.Offset(size.width * 0.48f, size.height * 0.53f), androidx.compose.ui.geometry.Offset(size.width * 0.65f, size.height * 0.69f), size.width * 0.055f)
     }
 }
 
@@ -268,26 +332,54 @@ private fun ViewerScreen(
     onBack: () -> Unit
 ) {
     Box(Modifier.fillMaxSize().background(Color.Black).clickable(onClick = onShowControls)) {
-        bitmap?.let { Image(it.asImageBitmap(), contentDescription = "Трансляция экрана", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
+        bitmap?.let {
+            Image(it.asImageBitmap(), contentDescription = "Трансляция экрана", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+        }
         if (bitmap == null || connecting) {
             Column(
-                modifier = Modifier.align(Alignment.Center).background(Color(0xCC1E1E2E), RoundedCornerShape(18.dp)).padding(horizontal = 24.dp, vertical = 18.dp),
+                modifier = Modifier.align(Alignment.Center).background(Color(0xE61B1B26), RoundedCornerShape(22.dp)).padding(horizontal = 26.dp, vertical = 22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                CircularProgressIndicator(color = BrandPurple, modifier = Modifier.size(28.dp))
-                Spacer(Modifier.height(12.dp))
-                Text(if (bitmap == null) status else "Повторное подключение…", color = Color.White)
+                CircularProgressIndicator(color = BrandPurple, modifier = Modifier.size(30.dp), strokeWidth = 3.dp)
+                Spacer(Modifier.height(14.dp))
+                Text(if (bitmap == null) status else "Связь прервана · переподключаемся", color = Color.White, fontWeight = FontWeight.Medium)
             }
         }
         AnimatedVisibility(visible = controlsVisible, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopCenter)) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(16.dp).background(Color(0xCC1E1E2E), RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
+                modifier = Modifier.padding(18.dp).background(Color(0xE61B1B26), RoundedCornerShape(50.dp)).padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(9.dp)
             ) {
-                Text("Назад", color = Color.White, modifier = Modifier.clickable(onClick = onBack).padding(8.dp))
-                Text("$status · $fps FPS", color = Color.White, fontSize = 13.sp)
-                Text("Скрыть всё", color = Color.White, modifier = Modifier.clickable(onClick = onHideControls).padding(8.dp))
+                androidx.compose.foundation.Canvas(Modifier.size(8.dp)) {
+                    drawCircle(if (connecting) Color(0xFFFFB85C) else Color(0xFF70D5A0))
+                }
+                Text(if (connecting) "ПЕРЕПОДКЛЮЧЕНИЕ" else "ТРАНСЛЯЦИЯ АКТИВНА", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, letterSpacing = 0.8.sp)
+                Text("·", color = Color.White.copy(alpha = 0.55f))
+                Text("$fps FPS", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
+            }
+        }
+        AnimatedVisibility(visible = controlsVisible, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.BottomCenter)) {
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+                colors = CardDefaults.cardColors(containerColor = Color(0xE61B1B26)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    TextButton(onClick = onBack, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) {
+                        Text("Назад", fontWeight = FontWeight.SemiBold)
+                    }
+                    Text(status, color = Color.White.copy(alpha = 0.72f), fontSize = 12.sp, maxLines = 1)
+                    TextButton(onClick = onHideControls, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) {
+                        Text("Скрыть", fontWeight = FontWeight.SemiBold)
+                    }
+                }
             }
         }
     }
