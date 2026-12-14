@@ -42,7 +42,7 @@ jobs:
         shell: bash
         run: |
           if [ -f "$RUNNER_TEMP/android-build.log" ]; then
-            grep -E '(^e: |^\* What went wrong:|^Execution failed|^FAILURE:|^> )' "$RUNNER_TEMP/android-build.log" | head -40 | while IFS= read -r line; do echo "::error::$line"; done
+            grep -Ei '(error:|^e: |^\* What went wrong:|^Execution failed|^FAILURE:|could not |couldn.t |failed|exception|requires |not found|unable to|no such)' "$RUNNER_TEMP/android-build.log" | tail -60 | while IFS= read -r line; do echo "::error::$line"; done
           fi
       - name: Preserve Android build log on failure
         if: failure()
