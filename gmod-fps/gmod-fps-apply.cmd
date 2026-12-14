@@ -8,8 +8,9 @@ rem  Один файл, ничего больше не нужно. Права а
 rem  Делает бэкап autoexec.cfg и config.cfg перед любой заменой.
 rem
 rem  Использование:
-rem    gmod-fps-apply.cmd                   - применить профиль «Высокая графика + макс. FPS»
-rem    gmod-fps-apply.cmd /high             - то же самое
+rem    gmod-fps-apply.cmd                   - применить ФИНАЛЬНЫЙ профиль под твой ПК
+rem    gmod-fps-apply.cmd /final            - то же самое (по итогам авто-теста)
+rem    gmod-fps-apply.cmd /high             - экспериментальный High-макс (медленнее на HD 4800)
 rem    gmod-fps-apply.cmd /highauto         - HIGH-качество, но потоки в авто (вариант B теста)
 rem    gmod-fps-apply.cmd /highcap          - HIGH-качество + fps_max 120 (вариант C теста)
 rem    gmod-fps-apply.cmd /base             - вернуть служебные значения «как было» (потоки/лимит)
@@ -35,6 +36,77 @@ if (-not $BackupRoot -or $BackupRoot -eq 'GMod-FPS-Backups') {
     $BackupRoot = Join-Path $env:USERPROFILE 'Documents\GMod-FPS-Backups'
 }
 $SettingsFile = Join-Path $env:APPDATA 'gmod-fps\settings.ini'
+
+$EmbeddedFinal = @'
+// ============================================================================
+//  Garry's Mod — ФИНАЛЬНЫЙ профиль под твой ПК (по итогам авто-теста)
+//  Pentium G2020 (2 ядра), Radeon HD 4800, 4 ГБ ОЗУ, 1360x1024 @ 60 Гц,
+//  GMod x64 main, f:\steam\steamapps\common\GarrysMod
+//
+//  Основан на замерах (gm_construct, 30 пропов):
+//    orig (твои настройки) : 317 FPS avg, мин 41, макс фрейм 24 мс  <-- ЛУЧШИЙ
+//    A High + потоки вкл   : 138 FPS avg, мин 12, макс фрейм 84 мс
+//    B High + потоки авто  : 137 FPS avg, мин 43, макс фрейм 23 мс
+//    C High + fps_max 120  : 116 FPS avg, мин 10, макс фрейм 100 мс
+//
+//  Вывод: твои текущие настройки качества (модели High, текстуры High,
+//  тени вкл., цветокоррекция вкл.) — и есть тот оптимум, где «высокие
+//  настройки = больше FPS». Дальнейшее задирание (HDR Full, MSAA, AF 16,
+//  picmip -1, Reflect All) на HD 4800 режет FPS вдвое. Принудительная
+//  многопоточность на 2-ядерном G2020 даёт нестабильность. Поэтому:
+//    * качество НЕ понижаем и НЕ задираем — ровно твой быстрый набор;
+//    * потоки — авто (как у тебя было);
+//    * убираем только возможные ограничители: fps_max 0, vsync off,
+//      motion blur off, powersavingsmode off.
+//  Это гарантированно не медленнее твоего orig.
+// ============================================================================
+
+// --- Потоки: авто (тест показал, что принудительные хуже на G2020) ---
+gmod_mcore_test -1
+mat_queue_mode -1
+cl_threaded_bone_setup 0
+r_threaded_particles 1
+r_queued_ropes 1
+studio_queue_mode 1
+mat_powersavingsmode 0
+
+// --- Снятие лишних ограничителей (картинку не меняют) ---
+fps_max 0
+mat_vsync 0
+mat_motion_blur_enabled 0
+
+// --- Качество: ровно твой быстрый набор (не понижаем, не задираем) ---
+r_rootlod 0
+r_lod 2
+mat_picmip 0
+mat_reducefillrate 0
+r_shadows 1
+r_shadowrendertotexture 1
+r_flashlightdepthtexture 1
+r_shadowmaxrendered 0
+r_WaterDrawReflection 0
+r_WaterDrawRefraction 1
+r_waterforceexpensive 0
+r_waterforcereflectentities 0
+mat_hdr_level 0
+mat_colorcorrection 1
+mat_specular 0
+mat_bumpmap 0
+mat_antialias 0
+mat_aaquality 0
+mat_forceaniso 0
+mat_trilinear 0
+r_drawdetailprops 1
+mat_reduceparticles 0
+r_drawflecks 0
+r_drawmodeldecals 0
+r_3dsky 0
+r_dynamic 1
+
+// --- Диагностика и сохранение ---
+cl_showfps 1
+host_writeconfig
+'@
 
 $EmbeddedHigh = @'
 // ============================================================================
@@ -347,7 +419,7 @@ $rawArgs = @()
 if ($env:GMODTOOL_ARGS) {
     $rawArgs = @($env:GMODTOOL_ARGS.Trim() -split '\s+(?=(?:[^"]*"[^"]*")*[^"]*$)')
 }
-$mode = 'high'
+$mode = 'final'
 $customCfg = $null
 foreach ($a in $rawArgs) {
     if (-not $a) { continue }
@@ -355,6 +427,7 @@ foreach ($a in $rawArgs) {
     if ($t -ieq '/restore' -or $t -ieq '-restore') { $mode = 'restore' }
     elseif ($t -ieq '/base' -or $t -ieq '-base') { $mode = 'base' }
     elseif ($t -ieq '/test' -or $t -ieq '-test') { $mode = 'test' }
+    elseif ($t -ieq '/final' -or $t -ieq '-final') { $mode = 'final' }
     elseif ($t -ieq '/highauto' -or $t -ieq '-highauto') { $mode = 'highauto' }
     elseif ($t -ieq '/highcap' -or $t -ieq '-highcap') { $mode = 'highcap' }
     elseif ($t -ieq '/high' -or $t -ieq '-high') { $mode = 'high' }
@@ -408,7 +481,8 @@ try {
     else {
         $cfgText = $null
         $profileName = ''
-        if ($mode -eq 'high')     { $cfgText = $EmbeddedHigh;     $profileName = 'Высокая графика + макс. FPS (потоки вкл., fps_max 0)' }
+        if ($mode -eq 'final')    { $cfgText = $EmbeddedFinal;    $profileName = 'ФИНАЛЬНЫЙ под твой ПК (orig-качество + без ограничителей)' }
+        if ($mode -eq 'high')     { $cfgText = $EmbeddedHigh;     $profileName = 'Эксперимент High-макс (медленнее на HD 4800)' }
         if ($mode -eq 'highauto') { $cfgText = $EmbeddedHighAuto; $profileName = 'Высокая графика + АВТО-потоки (вариант B)' }
         if ($mode -eq 'highcap')  { $cfgText = $EmbeddedHighCap;  $profileName = 'Высокая графика + лимит 120 FPS (вариант C)' }
         if ($mode -eq 'base')     { $cfgText = $EmbeddedBase;     $profileName = 'Как было до эксперимента (потоки/лимит)' }
