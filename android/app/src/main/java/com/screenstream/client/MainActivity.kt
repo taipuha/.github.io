@@ -117,14 +117,18 @@ private fun ScreenStreamContent() {
         while (isActive) {
             var socket: Socket? = null
             try {
-                socket = withContext(Dispatchers.IO) {
-                    Socket().also { it.connect(InetSocketAddress(target.substringBeforeLast(':').substringAfterLast('@'), target.substringAfterLast(':').toInt()), 4000); it.soTimeout = 3000 }
+                val connection = withContext(Dispatchers.IO) {
+                    Socket().apply {
+                        connect(InetSocketAddress(target.substringBeforeLast(':').substringAfterLast('@'), target.substringAfterLast(':').toInt()), 4000)
+                        soTimeout = 3000
+                    }
                 }
+                socket = connection
                 connecting = false
                 status = "Подключено"
                 waitMillis = 1000L
                 withContext(Dispatchers.IO) {
-                    socket.use { connected ->
+                    connection.use { connected ->
                         val input = DataInputStream(connected.getInputStream())
                         while (isActive) {
                             val length = input.readInt()
