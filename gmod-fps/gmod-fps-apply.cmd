@@ -10,9 +10,11 @@ rem
 rem  Использование:
 rem    gmod-fps-apply.cmd                   - применить профиль «Высокая графика + макс. FPS»
 rem    gmod-fps-apply.cmd /high             - то же самое
-rem    gmod-fps-apply.cmd /base             - безопасный откат многопоточности
+rem    gmod-fps-apply.cmd /highauto         - HIGH-качество, но потоки в авто (вариант B теста)
+rem    gmod-fps-apply.cmd /highcap          - HIGH-качество + fps_max 120 (вариант C теста)
+rem    gmod-fps-apply.cmd /base             - вернуть служебные значения «как было» (потоки/лимит)
 rem    gmod-fps-apply.cmd /test             - профиль «Замер» (только cl_showfps 1 + fps_max 0)
-rem    gmod-fps-apply.cmd /restore          - вернуть autoexec.cfg и config.cfg из последнего бэкапа
+rem    gmod-fps-apply.cmd /restore          - вернуть autoexec.cfg и config.cfg из ПОЛНОГО бэкапа «до всего»
 rem    gmod-fps-apply.cmd "C:\path\my.cfg"   - применить свой .cfg файл (можно перетащить на .cmd)
 rem
 rem  Путь можно задать вручную переменной окружения GMOD_FPS_PATH,
@@ -37,42 +39,25 @@ $SettingsFile = Join-Path $env:APPDATA 'gmod-fps\settings.ini'
 $EmbeddedHigh = @'
 // ============================================================================
 //  Garry's Mod — профиль «Высокая графика + максимальный стабильный FPS»
-//  Файл: GarrysMod/garrysmod/cfg/autoexec.cfg
-//  Установка: gmod-fps-apply.cmd — сам находит игру и кладёт конфиг.
-//
-//  ПРИНЦИП ПРОФИЛЯ (под твою систему):
-//  На твоём ПК высокие настройки графики дают БОЛЬШЕ FPS, чем низкие.
-//  Поэтому здесь НЕТ ни одной команды, понижающей качество картинки
-//  (никаких mat_picmip 2, r_shadows 0, mat_reducefillrate 1, r_rootlod 2 и т.п.).
-//  Наоборот, качество явно закреплено на высоком уровне, а добавлены только
-//  штатные команды движка, которые снимают лишние ограничения и распределяют
-//  работу по ядрам CPU. Все команды ниже — существующие конвары Source/GMod.
+//  Под твой ПК: Pentium G2020 (2 ядра), Radeon HD 4800, 4 ГБ ОЗУ,
+//  1360x1024 @ 60 Гц, GMod x64 (main), f:\steam\...\GarrysMod
+//  Профиль №1 для A/B-теста: явная многопоточность + всё качество High.
+//  Ни одна строка не понижает качество картинки.
 // ============================================================================
 
-// ---------------------------------------------------------------------------
-// 1. Многопоточность и очередь рендера (штатные конвары Source/GMod)
-// ---------------------------------------------------------------------------
+// --- Многопоточность (только существующие конвары твоей сборки) ---
 gmod_mcore_test 1
 mat_queue_mode 2
 cl_threaded_bone_setup 1
-cl_threaded_client_leaf_system 1
-r_threaded_client_shadow_manager 1
 r_threaded_particles 1
-r_threaded_renderables 1
 r_queued_ropes 1
 studio_queue_mode 1
-
-// ---------------------------------------------------------------------------
-// 2. Снятие лишних ограничений (картинку не трогает)
-// ---------------------------------------------------------------------------
-// fps_max — ограничитель кадров (по умолчанию 300). 0 = без лимита движка.
-fps_max 0
 mat_powersavingsmode 0
-engine_no_focus_sleep 1
 
-// ---------------------------------------------------------------------------
-// 3. Качество — НЕ понижаем, а явно закрепляем на высоком уровне.
-// ---------------------------------------------------------------------------
+// --- Лимит кадров: 0 = без лимита движка (было 1000) ---
+fps_max 0
+
+// --- Качество: High / Very High, ничего не понижаем ---
 r_rootlod 0
 r_lod -1
 mat_picmip -1
@@ -80,6 +65,7 @@ mat_reducefillrate 0
 r_shadows 1
 r_shadowrendertotexture 1
 r_flashlightdepthtexture 1
+r_shadowmaxrendered 11
 r_WaterDrawReflection 1
 r_WaterDrawRefraction 1
 r_waterforceexpensive 1
@@ -92,26 +78,131 @@ mat_antialias 4
 mat_aaquality 0
 mat_forceaniso 16
 mat_trilinear 0
+r_drawdetailprops 1
+mat_reduceparticles 0
+r_drawflecks 1
+r_drawmodeldecals 1
+r_3dsky 1
+r_dynamic 1
+mat_motion_blur_enabled 0
+mat_vsync 0
 
-// ---------------------------------------------------------------------------
-// 4. Диагностика и сохранение
-// ---------------------------------------------------------------------------
+// --- Диагностика и сохранение ---
 cl_showfps 1
-// host_writeconfig сохраняет значения в config.cfg. Должна быть ПОСЛЕДНЕЙ.
+host_writeconfig
+'@
+
+$EmbeddedHighAuto = @'
+// ============================================================================
+//  Garry's Mod — профиль «Высокая графика + АВТО-потоки» (вариант B теста)
+//  Качество High то же, но многопоточность в авто-режиме (как было у тебя).
+// ============================================================================
+
+gmod_mcore_test -1
+mat_queue_mode -1
+cl_threaded_bone_setup 0
+r_threaded_particles 1
+r_queued_ropes 1
+studio_queue_mode 1
+mat_powersavingsmode 0
+
+fps_max 0
+
+r_rootlod 0
+r_lod -1
+mat_picmip -1
+mat_reducefillrate 0
+r_shadows 1
+r_shadowrendertotexture 1
+r_flashlightdepthtexture 1
+r_shadowmaxrendered 11
+r_WaterDrawReflection 1
+r_WaterDrawRefraction 1
+r_waterforceexpensive 1
+r_waterforcereflectentities 1
+mat_hdr_level 2
+mat_colorcorrection 1
+mat_specular 1
+mat_bumpmap 1
+mat_antialias 4
+mat_aaquality 0
+mat_forceaniso 16
+mat_trilinear 0
+r_drawdetailprops 1
+mat_reduceparticles 0
+r_drawflecks 1
+r_drawmodeldecals 1
+r_3dsky 1
+r_dynamic 1
+mat_motion_blur_enabled 0
+mat_vsync 0
+
+cl_showfps 1
+host_writeconfig
+'@
+
+$EmbeddedHighCap = @'
+// ============================================================================
+//  Garry's Mod — профиль «Высокая графика + лимит 120 FPS» (вариант C теста)
+//  То же, что high, но fps_max 120 (монитор 60 Гц; средний FPS ~294).
+//  Может убрать просадки/скачки фреймтайма, средний FPS не повышает.
+// ============================================================================
+
+gmod_mcore_test 1
+mat_queue_mode 2
+cl_threaded_bone_setup 1
+r_threaded_particles 1
+r_queued_ropes 1
+studio_queue_mode 1
+mat_powersavingsmode 0
+
+fps_max 120
+
+r_rootlod 0
+r_lod -1
+mat_picmip -1
+mat_reducefillrate 0
+r_shadows 1
+r_shadowrendertotexture 1
+r_flashlightdepthtexture 1
+r_shadowmaxrendered 11
+r_WaterDrawReflection 1
+r_WaterDrawRefraction 1
+r_waterforceexpensive 1
+r_waterforcereflectentities 1
+mat_hdr_level 2
+mat_colorcorrection 1
+mat_specular 1
+mat_bumpmap 1
+mat_antialias 4
+mat_aaquality 0
+mat_forceaniso 16
+mat_trilinear 0
+r_drawdetailprops 1
+mat_reduceparticles 0
+r_drawflecks 1
+r_drawmodeldecals 1
+r_3dsky 1
+r_dynamic 1
+mat_motion_blur_enabled 0
+mat_vsync 0
+
+cl_showfps 1
 host_writeconfig
 '@
 
 $EmbeddedBase = @'
 // ============================================================================
-//  Garry's Mod — профиль «Безопасный откат многопоточности»
-//  Если после профиля high появились фризы/вылеты — применяй этот.
-//  Качество НЕ понижает. Полный возврат: gmod-fps-apply.cmd /restore
+//  Garry's Mod — профиль «Как было до эксперимента (потоки/лимит)»
+//  Ровно те значения, что тестер увидел у тебя до изменений:
+//  gmod_mcore_test -1, mat_queue_mode -1, cl_threaded_bone_setup 0,
+//  fps_max 1000. Качество не трогается (его вернёт /restore).
 // ============================================================================
 
-gmod_mcore_test 1
+gmod_mcore_test -1
 mat_queue_mode -1
-fps_max 300
-cl_showfps 1
+cl_threaded_bone_setup 0
+fps_max 1000
 host_writeconfig
 '@
 
@@ -264,6 +355,8 @@ foreach ($a in $rawArgs) {
     if ($t -ieq '/restore' -or $t -ieq '-restore') { $mode = 'restore' }
     elseif ($t -ieq '/base' -or $t -ieq '-base') { $mode = 'base' }
     elseif ($t -ieq '/test' -or $t -ieq '-test') { $mode = 'test' }
+    elseif ($t -ieq '/highauto' -or $t -ieq '-highauto') { $mode = 'highauto' }
+    elseif ($t -ieq '/highcap' -or $t -ieq '-highcap') { $mode = 'highcap' }
     elseif ($t -ieq '/high' -or $t -ieq '-high') { $mode = 'high' }
     elseif (Test-Path -LiteralPath $t) { $customCfg = $t; $mode = 'custom' }
 }
@@ -287,8 +380,11 @@ try {
     Write-Host ''
 
     if ($mode -eq 'restore') {
-        $b = Get-LatestApplyBackup
-        if (-not $b) { throw 'Резервных копий (apply-*) пока нет.' }
+        $origDir = Join-Path $env:APPDATA 'gmod-fps\before'
+        $b = $null
+        if (Test-Path (Join-Path $origDir 'manifest.txt')) { $b = $origDir }
+        if (-not $b) { $b = Get-LatestApplyBackup }
+        if (-not $b) { throw 'Резервных копий пока нет.' }
         $manifest = Join-Path $b 'manifest.txt'
         $existed = $true
         if (Test-Path $manifest) {
@@ -312,8 +408,10 @@ try {
     else {
         $cfgText = $null
         $profileName = ''
-        if ($mode -eq 'high')   { $cfgText = $EmbeddedHigh; $profileName = 'Высокая графика + макс. FPS' }
-        if ($mode -eq 'base')   { $cfgText = $EmbeddedBase; $profileName = 'Безопасный откат многопоточности' }
+        if ($mode -eq 'high')     { $cfgText = $EmbeddedHigh;     $profileName = 'Высокая графика + макс. FPS (потоки вкл., fps_max 0)' }
+        if ($mode -eq 'highauto') { $cfgText = $EmbeddedHighAuto; $profileName = 'Высокая графика + АВТО-потоки (вариант B)' }
+        if ($mode -eq 'highcap')  { $cfgText = $EmbeddedHighCap;  $profileName = 'Высокая графика + лимит 120 FPS (вариант C)' }
+        if ($mode -eq 'base')     { $cfgText = $EmbeddedBase;     $profileName = 'Как было до эксперимента (потоки/лимит)' }
         if ($mode -eq 'test')   { $cfgText = $EmbeddedTest; $profileName = 'Замер' }
         if ($mode -eq 'custom') {
             $cfgText = [System.IO.File]::ReadAllText($customCfg, [System.Text.Encoding]::UTF8)
@@ -321,6 +419,20 @@ try {
         }
         if ($null -eq $cfgText) { throw 'Не удалось выбрать конфиг.' }
 
+        $origDir = Join-Path $env:APPDATA 'gmod-fps\before'
+        if (-not (Test-Path (Join-Path $origDir 'manifest.txt'))) {
+            New-Item -ItemType Directory -Path $origDir -Force | Out-Null
+            if (Test-Path $autoexec) {
+                Copy-Item -LiteralPath $autoexec -Destination (Join-Path $origDir 'autoexec.cfg') -Force
+                Set-Content -LiteralPath (Join-Path $origDir 'manifest.txt') -Value 'autoexec_existed=1' -Encoding ASCII
+            } else {
+                Set-Content -LiteralPath (Join-Path $origDir 'manifest.txt') -Value 'autoexec_existed=0' -Encoding ASCII
+            }
+            if (Test-Path $config) {
+                Copy-Item -LiteralPath $config -Destination (Join-Path $origDir 'config.cfg') -Force
+            }
+            Write-Host ('Запомнил исходные файлы «до всего»: ' + $origDir)
+        }
         $b = New-Backup $GmodPath 'apply'
         $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
         [System.IO.File]::WriteAllText($autoexec, $cfgText, $utf8NoBom)
