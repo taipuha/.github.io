@@ -37,6 +37,13 @@ jobs:
           result=${PIPESTATUS[0]}
           echo "ANDROID_BUILD_RESULT=$result" >> "$GITHUB_ENV"
           exit "$result"
+      - name: Surface Android compiler diagnostics
+        if: failure()
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/android-build.log" ]; then
+            grep -E '(^e: |^\* What went wrong:|^Execution failed|^FAILURE:|^> )' "$RUNNER_TEMP/android-build.log" | head -40 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
       - name: Preserve Android build log on failure
         if: failure()
         uses: actions/upload-artifact@v4
