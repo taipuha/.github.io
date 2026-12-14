@@ -228,7 +228,7 @@ private fun ConnectionScreen(
         Spacer(Modifier.height(24.dp))
         Text("Трансляция экрана", fontSize = 30.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
-        Text("Подключитесь к компьютеру в той же Wi‑Fi сети.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Соединение по USB-модему или в одной Wi‑Fi сети.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(24.dp))
         Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(Modifier.padding(20.dp)) {
@@ -250,7 +250,7 @@ private fun ConnectionScreen(
                     Text(if (connecting) "Подключение…" else "Подключиться", fontWeight = FontWeight.SemiBold)
                 }
                 Spacer(Modifier.height(12.dp))
-                Text("Трафик не зашифрован. Используйте только доверенную Wi‑Fi сеть.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("USB: включите USB-модем на телефоне. На ПК используйте адрес RNDIS из окна сервера. Трафик не зашифрован.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
