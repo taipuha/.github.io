@@ -108,6 +108,23 @@ no install, no dependencies.
 > shipped, and the one-command `build.bat` does the actual compile on a
 > Windows machine.
 
+## Android (APK)
+
+VinciCode is source-compatible with Android (`pyside6-android-deploy` + Qt).
+**No APK is compiled in this sandbox** (no JDK/Android SDK, and `dl.google.com`
+is unreachable), but the project carries an Android-ready path:
+
+- `src/config.py` — Android branch: app data lives in the app's private
+  storage (`QStandardPaths` → AppDataLocation), resolved at runtime in `main.py`;
+  the bundled seed is read from the read-only APK.
+- `main.py` — overrides `DATA_DIR` before the first `RulesDB()` on Android.
+- `src/ui/main_window.py` — phone-friendly minimum size on Android.
+- `android/` — `README.md` (honest build guide), `build.sh`,
+  `AndroidManifest.xml` (reference manifest).
+
+**Как собрать APK** (на Windows / Linux машине с JDK 17+ и Android SDK):
+`android/build.sh` — визуально проверьте `android/README.md`.
+
 ## Run from source (macOS / Linux / Windows)
 
 ```bash

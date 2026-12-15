@@ -14,7 +14,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-from .config import DATA_DIR, RULES_JSON, SEED_JSON
+from . import config
 from . import util
 
 _SCHEMA = """
@@ -48,11 +48,11 @@ CREATE INDEX IF NOT EXISTS idx_items_section ON items(section);
 
 
 class RulesDB:
-    def __init__(self, db_path: Path = DATA_DIR / "rules.db"):
-        self.db_path = db_path
-        DATA_DIR.mkdir(parents=True, exist_ok=True)
+    def __init__(self, db_path: Path = None):
+        self.db_path = Path(db_path) if db_path else config.DATA_DIR / "rules.db"
+        config.DATA_DIR.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
-        self.conn = sqlite3.connect(str(db_path), check_same_thread=False)
+        self.conn = sqlite3.connect(str(self.db_path), check_same_thread=False)
         self.conn.executescript(_SCHEMA)
         self.conn.row_factory = sqlite3.Row
         if self.count_items() == 0:
@@ -60,7 +60,7 @@ class RulesDB:
 
     # -- loading ------------------------------------------------------------
     def load_seed(self):
-        seed_src = RULES_JSON if RULES_JSON.exists() else SEED_JSON
+        seed_src = config.RULES_JSON if config.RULES_JSON.exists() else config.SEED_JSON
         if seed_src.exists():
             try:
                 self.update_from_data(json.loads(seed_src.read_text(encoding="utf-8")))
@@ -104,8 +104,8 @@ class RulesDB:
                             (k, json.dumps(v, ensure_ascii=False)))
             # Cache the parsed data as portable JSON.
             try:
-                RULES_JSON.write_text(json.dumps(data, ensure_ascii=False, indent=2),
-                                      encoding="utf-8")
+                config.RULES_JSON.write_text(json.dumps(data, ensure_ascii=False, indent=2),
+                                             encoding="utf-8")
             except Exception:
                 pass
             cur.commit()

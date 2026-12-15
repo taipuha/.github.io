@@ -14,25 +14,59 @@ from pathlib import Path
 APP_DIR = Path(__file__).resolve().parent.parent          # .../VinciCode
 SRC_DIR = APP_DIR / "src"
 
-if getattr(sys, "frozen", False):
-    # Running as a single-file .exe: keep user data (history, bookmarks,
-    # settings) next to the executable so it persists between launches,
-    # and read read-only assets from the temporary bundle directory.
+IS_ANDROID = sys.platform.startswith("android")
+IS_FROZEN = getattr(sys, "frozen", False)
+
+if IS_FROZEN:
+    # Single-file .exe: keep user data (history, bookmarks, settings) next to
+    # the executable so it persists between launches. Assets + seed rules are
+    # read from the temporary bundle inside the APK/exe.
     BASE_DIR = Path(sys.executable).resolve().parent
     BUNDLED_DIR = Path(sys._MEIPASS) if hasattr(sys, "_MEIPASS") else APP_DIR
+elif IS_ANDROID:
+    # APK: the bundle is read-only; the writable data dir is chosen at runtime
+    # by main.py via QStandardPaths (needs an existing QApplication).
+    BASE_DIR = APP_DIR
+    BUNDLED_DIR = APP_DIR
 else:
     BASE_DIR = APP_DIR
     BUNDLED_DIR = APP_DIR
 
-ASSETS_DIR = BUNDLED_DIR / "assets"
 DATA_DIR = BASE_DIR / "data"
+ASSETS_DIR = BUNDLED_DIR / "assets"
+SEED_JSON = BUNDLED_DIR / "data" / "rules.json"
+
+# The default dirs may be read-only on some platforms (Android APK) — the
+# runtime (main.py) overrides DATA_DIR before use, so never hard-fail here.
+for _d in (ASSETS_DIR, DATA_DIR):
+    try:
+        _d.mkdir(parents=True, exist_ok=True)
+    except Exception:
+        pass
 
 DB_PATH = DATA_DIR / "rules.db"
 RULES_JSON = DATA_DIR / "rules.json"
-SEED_JSON = BUNDLED_DIR / "data" / "rules.json"
 
-ASSETS_DIR.mkdir(parents=True, exist_ok=True)
-DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+def set_runtime_data_dir(path):
+    """Point DATA_DIR / DB_PATH / RULES_JSON at *path*.
+
+    Used at runtime on Android (and any platform where the default location is
+    read-only), where the app's private storage is only known after a
+    QApplication exists.
+    """
+    global DATA_DIR, DB_PATH, RULES_JSON
+    DATA_DIR = Path(path)
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    DB_PATH = DATA_DIR / "rules.db"
+    RULES_JSON = DATA_DIR / "rules.json"
+    # The writable rules.json cache is seeded from the bundled seed when absent.
+    if not RULES_JSON.exists() and SEED_JSON.exists():
+        try:
+            import shutil
+            RULES_JSON.write_text(SEED_JSON.read_text(encoding="utf-8"), encoding="utf-8")
+        except Exception:
+            pass
 
 # ---------------------------------------------------------------------------
 # Google Docs source

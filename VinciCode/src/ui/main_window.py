@@ -185,8 +185,13 @@ class MainWindow(QWidget):
         self.search_engine = searchmod.RuleSearch(self.db.get_all_items())
 
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint)
-        self.setMinimumSize(820, 560)
-        self.resize(config.WINDOW_W, config.WINDOW_H)
+        if config.IS_ANDROID:
+            # Phone-friendly layout: narrower sidebar, compact cards.
+            self.setMinimumSize(380, 520)
+            self.resize(config.WINDOW_W, config.WINDOW_H)
+        else:
+            self.setMinimumSize(820, 560)
+            self.resize(config.WINDOW_W, config.WINDOW_H)
         self.setWindowTitle(f"{APP_NAME} — {APP_SUBTITLE}")
         try:
             icon = QIcon(str(ASSETS_DIR / "icon.ico"))

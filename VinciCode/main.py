@@ -49,6 +49,17 @@ class VinciCode(QApplication):
         self.setWindowIcon(QIcon(str(APP_ICON)))
         _ensure_font()
 
+        # Android: the APK is read-only, so data lives in the app's private
+        # storage (AppDataLocation). Desktop just uses the bundle default.
+        from src import config as _cfg
+        if _cfg.IS_ANDROID:
+            from PySide6.QtCore import QStandardPaths
+            _data_dir = QStandardPaths.writableLocation(
+                QStandardPaths.StandardLocation.AppDataLocation
+            )
+            if _data_dir:
+                _cfg.set_runtime_data_dir(_data_dir)
+
         self.db = RulesDB()
         # Try a live refresh in the background (falls back to the seed).
         self._refresh_in_progress = False
