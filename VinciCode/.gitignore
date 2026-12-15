@@ -1,0 +1,10 @@
+# local venv
+.venv/
+# build artifacts
+build/
+dist/
+__pycache__/
+*.pyc
+# runtime data (history/bookmarks) — keep the seed
+data/rules.db
+data/rules.json.tmp
