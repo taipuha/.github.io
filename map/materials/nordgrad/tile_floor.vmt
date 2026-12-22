@@ -1,0 +1,5 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "nordgrad/tile_floor"
+	"$surfaceprop" "tile"
+}

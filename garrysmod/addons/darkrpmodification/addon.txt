@@ -1,0 +1,11 @@
+"AddonInfo"
+{
+    "name"              "Nordgrad RP — DarkRP modification"
+    "version"           "1"
+    "up_date"           "00/00/00"
+    "author_name"       "Nordgrad RP"
+    "author_email"      ""
+    "author_url"        "https://github.com/FPtje/DarkRP"
+    "info"              "Конфигурация DarkRP сервера Nordgrad RP: профессии, наручники, дефибриллятор, служба 112"
+    "override"          "0"
+}

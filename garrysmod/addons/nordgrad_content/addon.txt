@@ -1,0 +1,11 @@
+"AddonInfo"
+{
+    "name"              "Nordgrad RP — текстуры карты rp_nordgrad"
+    "version"           "1"
+    "up_date"           "22/12/2026"
+    "author_name"       "Nordgrad RP"
+    "author_email"      ""
+    "author_url"        ""
+    "info"              "Собственные материалы (VTF/VMT) для карты rp_nordgrad. Генерируются tools/mapgen/build.py."
+    "override"          "0"
+}
