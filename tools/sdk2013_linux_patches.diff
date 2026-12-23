@@ -1,0 +1,1705 @@
+diff --git a/src/fgdlib/wckeyvalues.cpp b/src/fgdlib/wckeyvalues.cpp
+index 83e5200..ae112c5 100644
+--- a/src/fgdlib/wckeyvalues.cpp
++++ b/src/fgdlib/wckeyvalues.cpp
+@@ -34,11 +34,11 @@ MDkeyvalue &MDkeyvalue::operator =(const MDkeyvalue &other)
+ void WCKVBase_Vector::RemoveKeyAt(int nIndex)
+ {
+ 	Assert(nIndex >= 0);
+-	Assert(nIndex < (int)m_KeyValues.Count());
++	Assert(nIndex < (int)this->m_KeyValues.Count());
+ 
+-	if ((nIndex >= 0) && (nIndex < (int)m_KeyValues.Count()))
++	if ((nIndex >= 0) && (nIndex < (int)this->m_KeyValues.Count()))
+ 	{
+-		m_KeyValues.Remove(nIndex);
++		this->m_KeyValues.Remove(nIndex);
+ 	}
+ }
+ 
+@@ -71,14 +71,14 @@ void WCKVBase_Vector::AddKeyValue(const char *pszKey, const char *pszValue)
+ 	MDkeyvalue newkv;
+ 	V_strcpy_safe(newkv.szKey, szTmpKey);
+ 	V_strcpy_safe(newkv.szValue, szTmpValue);
+-	m_KeyValues.AddToTail(newkv);
++	this->m_KeyValues.AddToTail(newkv);
+ }
+ 
+ int WCKVBase_Vector::FindByKeyName( const char *pKeyName ) const
+ {
+-	for ( int i=0; i < m_KeyValues.Count(); i++ )
++	for ( int i=0; i < this->m_KeyValues.Count(); i++ )
+ 	{
+-		if ( V_stricmp( m_KeyValues[i].szKey, pKeyName ) == 0 )
++		if ( V_stricmp( this->m_KeyValues[i].szKey, pKeyName ) == 0 )
+ 			return i;
+ 	}
+ 	return GetInvalidIndex();
+@@ -86,7 +86,7 @@ int WCKVBase_Vector::FindByKeyName( const char *pKeyName ) const
+ 
+ void WCKVBase_Vector::InsertKeyValue( const MDkeyvalue &kv )
+ {
+-	m_KeyValues.AddToTail( kv );
++	this->m_KeyValues.AddToTail( kv );
+ }
+ 
+ 
+@@ -94,18 +94,18 @@ void WCKVBase_Vector::InsertKeyValue( const MDkeyvalue &kv )
+ //-----------------------------------------------------------------------------
+ void WCKVBase_Dict::RemoveKeyAt(int nIndex)
+ {
+-	m_KeyValues.RemoveAt(nIndex);
++	this->m_KeyValues.RemoveAt(nIndex);
+ }
+ 
+ 
+ int WCKVBase_Dict::FindByKeyName( const char *pKeyName ) const
+ {
+-	return m_KeyValues.Find( pKeyName );
++	return this->m_KeyValues.Find( pKeyName );
+ }
+ 
+ void WCKVBase_Dict::InsertKeyValue( const MDkeyvalue &kv )
+ {
+-	m_KeyValues.Insert( kv.szKey, kv );
++	this->m_KeyValues.Insert( kv.szKey, kv );
+ }
+ 
+ 
+@@ -125,9 +125,9 @@ template<class Base>
+ WCKeyValuesT<Base>::~WCKeyValuesT(void)
+ {
+ 	//int i = 0;
+-	//while (i < m_KeyValues.GetSize())
++	//while (i < this->m_KeyValues.GetSize())
+ 	//{
+-	//	delete m_KeyValues.GetAt(i++);
++	//	delete this->m_KeyValues.GetAt(i++);
+ 	//}
+ 
+ 	RemoveAll();
+@@ -149,7 +149,7 @@ const char *WCKeyValuesT<Base>::GetValue(const char *pszKey, int *piIndex) const
+ 		if(piIndex)
+ 			piIndex[0] = i;
+ 			
+-		return m_KeyValues[i].szValue;
++		return this->m_KeyValues[i].szValue;
+ 	}
+ }
+ 
+@@ -251,7 +251,7 @@ void WCKeyValuesT<Base>::SetValue(const char *pszKey, const char *pszValue)
+ 	{
+ 		if (pszValue != NULL)
+ 		{
+-			V_strncpy(m_KeyValues[i].szValue, szTmpValue, sizeof(m_KeyValues[i].szValue));
++			V_strncpy(this->m_KeyValues[i].szValue, szTmpValue, sizeof(this->m_KeyValues[i].szValue));
+ 		}
+ 		//
+ 		// If we are setting to a NULL value, delete the key.
+@@ -270,7 +270,7 @@ void WCKeyValuesT<Base>::SetValue(const char *pszKey, const char *pszValue)
+ template<class Base>
+ void WCKeyValuesT<Base>::RemoveAll(void)
+ {
+-	m_KeyValues.RemoveAll();
++	this->m_KeyValues.RemoveAll();
+ }
+ 
+ 
+diff --git a/src/public/chunkfile.cpp b/src/public/chunkfile.cpp
+index 81a77dd..efbc612 100644
+--- a/src/public/chunkfile.cpp
++++ b/src/public/chunkfile.cpp
+@@ -151,7 +151,7 @@ ChunkHandler_t CChunkHandlerMap::GetHandler(const char *pszChunkName, void **ppD
+ 		pNode = pNode->pNext;
+ 	}
+ 
+-	return(false);
++	return(NULL);
+ }
+ 
+ 
+diff --git a/src/public/dispcoll.cpp b/src/public/dispcoll.cpp
+index 3583d4a..1c1fd01 100644
+--- a/src/public/dispcoll.cpp
++++ b/src/public/dispcoll.cpp
+@@ -356,6 +356,7 @@ int CDispCollTree::GetNodeIndexFromComponents( int x, int y )
+ 		index |= ( x & 1 ) << shift;
+ 	}
+ 
++	int shift;
+ 	for( shift = 1; y != 0; shift += 2, y >>= 1 )
+ 	{
+ 		index |= ( y & 1 ) << shift;
+diff --git a/src/public/fgdlib/gamedata.h b/src/public/fgdlib/gamedata.h
+index cf8b5be..241c790 100644
+--- a/src/public/fgdlib/gamedata.h
++++ b/src/public/fgdlib/gamedata.h
+@@ -25,7 +25,7 @@ class MDkeyvalue;
+ class GameData;
+ class KeyValues;
+ 
+-enum TEXTUREFORMAT;
++#include "fgdlib/ieditortexture.h"
+ 
+ 
+ typedef void (*GameDataMessageFunc_t)(int level, PRINTF_FORMAT_STRING const char *fmt, ...);
+diff --git a/src/public/fgdlib/wckeyvalues.h b/src/public/fgdlib/wckeyvalues.h
+index 730d92d..8542b3c 100644
+--- a/src/public/fgdlib/wckeyvalues.h
++++ b/src/public/fgdlib/wckeyvalues.h
+@@ -112,8 +112,8 @@ class WCKVBase_Vector
+ public:
+ 	
+ 	// Iteration helpers.
+-	inline int GetCount() const			{ return m_KeyValues.Count(); }
+-	inline int GetFirst() const			{ return m_KeyValues.Count() - 1; }
++	inline int GetCount() const			{ return this->m_KeyValues.Count(); }
++	inline int GetFirst() const			{ return this->m_KeyValues.Count() - 1; }
+ 	inline int GetNext( int i ) const	{ return i - 1; }
+ 	static inline int GetInvalidIndex()	{ return -1; }
+ 
+@@ -138,8 +138,8 @@ public:
+ 
+ 	// Iteration helpers. Note that there is no GetCount() because you can't iterate
+ 	// these by incrementing a counter.
+-	inline int GetFirst() const			{ return m_KeyValues.First(); }
+-	inline int GetNext( int i ) const	{ return m_KeyValues.Next( i ); }
++	inline int GetFirst() const			{ return this->m_KeyValues.First(); }
++	inline int GetNext( int i ) const	{ return this->m_KeyValues.Next( i ); }
+ 	static inline int GetInvalidIndex()	{ return CUtlDict<MDkeyvalue,unsigned short>::InvalidIndex(); }
+ 
+ 	int FindByKeyName( const char *pKeyName ) const; // Returns the same value as GetInvalidIndex if not found.
+@@ -188,7 +188,7 @@ typedef WCKeyValuesT<WCKVBase_Vector> WCKeyValuesVector;
+ template<class Base>
+ inline const char *WCKeyValuesT<Base>::GetKey(int nIndex) const
+ {
+-	return(m_KeyValues.Element(nIndex).szKey);
++	return(this->m_KeyValues.Element(nIndex).szKey);
+ }
+ 
+ 
+@@ -200,7 +200,7 @@ inline const char *WCKeyValuesT<Base>::GetKey(int nIndex) const
+ template<class Base>
+ inline MDkeyvalue &WCKeyValuesT<Base>::GetKeyValue(int nIndex)
+ {
+-	return(m_KeyValues.Element(nIndex));
++	return(this->m_KeyValues.Element(nIndex));
+ }
+ 
+ 
+@@ -212,7 +212,7 @@ inline MDkeyvalue &WCKeyValuesT<Base>::GetKeyValue(int nIndex)
+ template<class Base>
+ inline const MDkeyvalue& WCKeyValuesT<Base>::GetKeyValue(int nIndex) const
+ {
+-	return(m_KeyValues.Element(nIndex));
++	return(this->m_KeyValues.Element(nIndex));
+ }
+ 
+ 
+@@ -223,7 +223,7 @@ inline const MDkeyvalue& WCKeyValuesT<Base>::GetKeyValue(int nIndex) const
+ template<class Base>
+ inline const char *WCKeyValuesT<Base>::GetValue(int nIndex) const
+ {
+-	return(m_KeyValues.Element(nIndex).szValue);
++	return(this->m_KeyValues.Element(nIndex).szValue);
+ }
+ 
+ 
+diff --git a/src/public/minmax.h b/src/public/minmax.h
+index c964f1a..b0eebec 100644
+--- a/src/public/minmax.h
++++ b/src/public/minmax.h
+@@ -25,16 +25,20 @@
+ #undef fopen
+ #endif
+ 
+-template <typename T>
+-const T& min(const T& a, const T& b)
++#include <type_traits>
++
++template <typename T, typename U>
++inline typename std::common_type<T,U>::type min(const T& a, const U& b)
+ {
+-    return (b < a) ? b : a;
++    typename std::common_type<T,U>::type ca = a, cb = b;
++    return (cb < ca) ? cb : ca;
+ }
+ 
+-template <typename T>
+-const T& max(const T& a, const T& b)
++template <typename T, typename U>
++inline typename std::common_type<T,U>::type max(const T& a, const U& b)
+ {
+-    return (a < b) ? b : a;
++    typename std::common_type<T,U>::type ca = a, cb = b;
++    return (ca < cb) ? cb : ca;
+ }
+ 
+ #endif // MINMAX_H
+diff --git a/src/utils/common/cmdlib.cpp b/src/utils/common/cmdlib.cpp
+index 6451811..baed619 100644
+--- a/src/utils/common/cmdlib.cpp
++++ b/src/utils/common/cmdlib.cpp
+@@ -34,7 +34,7 @@
+ #endif
+ 
+ 
+-#if defined( _WIN32 ) || defined( WIN32 )
++#if defined( _WIN32 ) || defined( WIN32 ) || defined( POSIX )
+ #include <direct.h>
+ #endif
+ 
+@@ -61,7 +61,7 @@ CUtlLinkedList<SpewHookFn, unsigned short> g_ExtraSpewHooks;
+ bool g_bStopOnExit = false;
+ void (*g_ExtraSpewHook)(const char*) = NULL;
+ 
+-#if defined( _WIN32 ) || defined( WIN32 )
++#if defined( _WIN32 ) || defined( WIN32 ) || defined( POSIX )
+ 
+ void CmdLib_FPrintf( FileHandle_t hFile, const char *pFormat, ... )
+ {
+@@ -511,7 +511,7 @@ void qprintf (const char *format, ...)
+ 
+ static void CmdLib_getwd( char *out, int outSize )
+ {
+-#if defined( _WIN32 ) || defined( WIN32 )
++#if defined( _WIN32 ) || defined( WIN32 ) || defined( POSIX )
+ 	_getcwd( out, outSize );
+ 	Q_strncat( out, "\\", outSize, COPY_ALL_CHARACTERS );
+ #else
+@@ -581,7 +581,7 @@ void GetHourMinuteSecondsString( int nInputSeconds, char *pOut, int outLen )
+ 
+ void Q_mkdir (char *path)
+ {
+-#if defined( _WIN32 ) || defined( WIN32 )
++#if defined( _WIN32 ) || defined( WIN32 ) || defined( POSIX )
+ 	if (_mkdir (path) != -1)
+ 		return;
+ #else
+@@ -960,7 +960,7 @@ void CreatePath (char *path)
+ //-----------------------------------------------------------------------------
+ // Creates a path, path may already exist. This is kinda janky, avoid.
+ //-----------------------------------------------------------------------------
+-#if defined( _WIN32 ) || defined( WIN32 )
++#if defined( _WIN32 ) || defined( WIN32 ) || defined( POSIX )
+ void SafeCreatePath( char *path )
+ {
+ 	char *ptr;
+diff --git a/src/utils/common/utilmatlib.cpp b/src/utils/common/utilmatlib.cpp
+index f2dc49f..bd79e0c 100644
+--- a/src/utils/common/utilmatlib.cpp
++++ b/src/utils/common/utilmatlib.cpp
+@@ -1,184 +1,1041 @@
+-//========= Copyright Valve Corporation, All rights reserved. ============//
+-//
+-// Purpose: 
+-//
+-// $Workfile:     $
+-// $Date:         $
+-// $NoKeywords: $
+-//=============================================================================//
+-
+-// C callable material system interface for the utils.
+-
++// Auto-generated stub MaterialSystem for Linux SDK tools (Nordgrad build).
+ #include "materialsystem/imaterialsystem.h"
+ #include "materialsystem/imaterial.h"
+ #include "materialsystem/imaterialvar.h"
+-#include <cmdlib.h>
+ #include "utilmatlib.h"
+-#include "tier0/dbg.h"
+-#include <windows.h>
+-#include "filesystem.h"
+-#include "materialsystem/materialsystem_config.h"
+-#include "mathlib/Mathlib.h"
++#include <string.h>
+ 
+-void LoadMaterialSystemInterface( CreateInterfaceFn fileSystemFactory )
++
++class CFakeMaterialVar : public IMaterialVar
+ {
+-	if( g_pMaterialSystem )
+-		return;
+-	
+-	// materialsystem.dll should be in the path, it's in bin along with vbsp.
+-	const char *pDllName = "materialsystem.dll";
+-	CSysModule *materialSystemDLLHInst;
+-	materialSystemDLLHInst = g_pFullFileSystem->LoadModule( pDllName );
+-	if( !materialSystemDLLHInst )
++public:
++	CFakeMaterialVar() { m_pStringVal = NULL; }
++	virtual ITexture		* GetTextureValue(void) 
++	{
++		return NULL;
++	}
++	virtual char const * GetName(void) const
++	{
++		return "";
++	}
++	virtual MaterialVarSym_t GetNameAsSymbol() const
+ 	{
+-		Error( "Can't load MaterialSystem.dll\n" );
++		return MaterialVarSym_t();
+ 	}
++	virtual void SetFloatValue(float val) 
++	{
+ 
+-	CreateInterfaceFn clientFactory = Sys_GetFactory( materialSystemDLLHInst );
+-	if ( clientFactory )
++	}
++	virtual void SetIntValue(int val) 
+ 	{
+-		g_pMaterialSystem = (IMaterialSystem *)clientFactory( MATERIAL_SYSTEM_INTERFACE_VERSION, NULL );
+-		if ( !g_pMaterialSystem )
+-		{
+-			Error( "Could not get the material system interface from materialsystem.dll (" __FILE__ ")" );
+-		}
++
++	}
++	virtual void SetStringValue(char const *val) 
++	{
++
+ 	}
+-	else
++	virtual char const * GetStringValue(void) const
+ 	{
+-		Error( "Could not find factory interface in library MaterialSystem.dll" );
++		return NULL;
+ 	}
++	virtual void SetFourCCValue(FourCC type, void *pData) 
++	{
+ 
+-	if (!g_pMaterialSystem->Init( "shaderapiempty.dll", 0, fileSystemFactory ))
++	}
++	virtual void GetFourCCValue(FourCC *type, void **ppData) 
+ 	{
+-		Error( "Could not start the empty shader (shaderapiempty.dll)!" );
++
+ 	}
+-}
++	virtual void SetVecValue(float const* val, int numcomps) 
++	{
+ 
+-void InitMaterialSystem( const char *materialBaseDirPath, CreateInterfaceFn fileSystemFactory )
+-{
+-	LoadMaterialSystemInterface( fileSystemFactory );
+-	MaterialSystem_Config_t config;
+-	g_pMaterialSystem->OverrideConfig( config, false );
+-}
++	}
++	virtual void SetVecValue(float x, float y) 
++	{
+ 
+-void ShutdownMaterialSystem( )
+-{
+-	if ( g_pMaterialSystem )
++	}
++	virtual void SetVecValue(float x, float y, float z) 
+ 	{
+-		g_pMaterialSystem->Shutdown();
+-		g_pMaterialSystem = NULL;
++
+ 	}
+-}
++	virtual void SetVecValue(float x, float y, float z, float w) 
++	{
+ 
+-MaterialSystemMaterial_t FindMaterial( const char *materialName, bool *pFound, bool bComplain )
+-{
+-	IMaterial *pMat = g_pMaterialSystem->FindMaterial( materialName, TEXTURE_GROUP_OTHER, bComplain );
+-	MaterialSystemMaterial_t matHandle = pMat;
+-	
+-	if ( pFound )
++	}
++	virtual void GetLinearVecValue(float *val, int numcomps) const
+ 	{
+-		*pFound = true;
+-		if ( IsErrorMaterial( pMat ) )
+-			*pFound = false;
++
+ 	}
++	virtual void SetTextureValue(ITexture *) 
++	{
+ 
+-	return matHandle;
+-}
++	}
++	virtual IMaterial * GetMaterialValue(void) 
++	{
++		return NULL;
++	}
++	virtual void SetMaterialValue(IMaterial *) 
++	{
+ 
+-void GetMaterialDimensions( MaterialSystemMaterial_t materialHandle, int *width, int *height )
+-{
+-	PreviewImageRetVal_t retVal;
+-	ImageFormat dummyImageFormat;
+-	IMaterial *material = ( IMaterial * )materialHandle;
+-	bool translucent;
+-	retVal = material->GetPreviewImageProperties( width, height, &dummyImageFormat, &translucent );
+-	if (retVal != MATERIAL_PREVIEW_IMAGE_OK ) 
+-	{
+-#if 0
+-		if (retVal == MATERIAL_PREVIEW_IMAGE_BAD ) 
+-		{
+-			Error( "problem getting preview image for %s", 
+-				g_pMaterialSystem->GetMaterialName( materialInfo[matID].materialHandle ) );
+-		}
+-#else
+-		*width = 128;
+-		*height = 128;
+-#endif
+ 	}
+-}
++	virtual bool IsDefined() const
++	{
++		return false;
++	}
++	virtual void SetUndefined() 
++	{
+ 
+-void GetMaterialReflectivity( MaterialSystemMaterial_t materialHandle, float *reflectivityVect )
+-{
+-	IMaterial *material = ( IMaterial * )materialHandle;
+-	const IMaterialVar *reflectivityVar;
++	}
++	virtual void SetMatrixValue(VMatrix const& matrix) 
++	{
+ 
+-	bool found;
+-	reflectivityVar = material->FindVar( "$reflectivity", &found, false );
+-	if( !found )
++	}
++	virtual const VMatrix  & GetMatrixValue() 
+ 	{
+-		Vector tmp;
+-		material->GetReflectivity( tmp );
+-		VectorCopy( tmp.Base(), reflectivityVect );
++		static unsigned char _buf[4096];
++				memset( _buf, 0, sizeof( _buf ) );
++				return reinterpret_cast<const VMatrix &>( _buf );
+ 	}
+-	else
++	virtual bool MatrixIsIdentity() const
+ 	{
+-		reflectivityVar->GetVecValue( reflectivityVect, 3 );
++		return false;
+ 	}
+-}
++	virtual void CopyFrom(IMaterialVar *pMaterialVar) 
++	{
+ 
+-int GetMaterialShaderPropertyBool( MaterialSystemMaterial_t materialHandle, int propID )
+-{
+-	IMaterial *material = ( IMaterial * )materialHandle;
+-	switch( propID )
++	}
++	virtual void SetValueAutodetectType(char const *val) 
++	{
++
++	}
++	virtual IMaterial * GetOwningMaterial() 
++	{
++		return NULL;
++	}
++	virtual void SetVecComponentValue(float fVal, int nComponent) 
+ 	{
+-	case UTILMATLIB_NEEDS_BUMPED_LIGHTMAPS:
+-		return material->GetPropertyFlag( MATERIAL_PROPERTY_NEEDS_BUMPED_LIGHTMAPS );
+ 
+-	case UTILMATLIB_NEEDS_LIGHTMAP:
+-		return material->GetPropertyFlag( MATERIAL_PROPERTY_NEEDS_LIGHTMAP );
++	}
++	virtual int GetIntValueInternal(void) const
++	{
++		return 0;
++	}
++	virtual float GetFloatValueInternal(void) const
++	{
++		return 0;
++	}
++	virtual float const* GetVecValueInternal() const
++	{
++		return NULL;
++	}
++	virtual void GetVecValueInternal(float *val, int numcomps) const
++	{
+ 
+-	default:
+-		Assert( 0 );
++	}
++	virtual int VectorSizeInternal() const
++	{
+ 		return 0;
+ 	}
+-}
++};
++CFakeMaterialVar g_FakeVar;
+ 
+-int GetMaterialShaderPropertyInt( MaterialSystemMaterial_t materialHandle, int propID )
++class CFakeMaterial : public IMaterial
+ {
+-	IMaterial *material = ( IMaterial * )materialHandle;
+-	switch( propID )
++public:
++	CFakeMaterial() { m_pName = NULL; }
++	const char *m_pName;
++	virtual const char * GetName() const
++	{
++		return m_pName ? m_pName : "";
++	}
++	virtual const char * GetTextureGroupName() const
++	{
++		return NULL;
++	}
++	virtual PreviewImageRetVal_t GetPreviewImageProperties(int *width, int *height, ImageFormat *imageFormat, bool* isTranslucent) const
++	{
++		return PreviewImageRetVal_t();
++	}
++	virtual PreviewImageRetVal_t GetPreviewImage(unsigned char *data, int width, int height, ImageFormat imageFormat) const
++	{
++		return PreviewImageRetVal_t();
++	}
++	virtual int GetMappingWidth() 
++	{
++		return 0;
++	}
++	virtual int GetMappingHeight() 
++	{
++		return 0;
++	}
++	virtual int GetNumAnimationFrames() 
++	{
++		return 0;
++	}
++	virtual bool InMaterialPage(void) 
++	{
++		return false;
++	}
++	virtual void GetMaterialOffset(float *pOffset) 
++	{
++
++	}
++	virtual void GetMaterialScale(float *pScale) 
++	{
++
++	}
++	virtual IMaterial		* GetMaterialPage(void) 
++	{
++		return NULL;
++	}
++	virtual IMaterialVar * FindVar(const char *varName, bool *found, bool complain) 
++	{
++		return NULL;
++	}
++	virtual void IncrementReferenceCount(void) 
++	{
++
++	}
++	virtual void DecrementReferenceCount(void) 
+ 	{
+-	case UTILMATLIB_OPACITY:
+-		if (material->IsTranslucent())
+-			return UTILMATLIB_TRANSLUCENT;
+-		if (material->IsAlphaTested())
+-			return UTILMATLIB_ALPHATEST;
+-		return UTILMATLIB_OPAQUE;
+ 
+-	default:
+-		Assert( 0 );
++	}
++	virtual int GetEnumerationID(void) const
++	{
+ 		return 0;
+ 	}
+-}
++	virtual void GetLowResColorSample(float s, float t, float *color) const
++	{
+ 
+-const char *GetMaterialVar( MaterialSystemMaterial_t materialHandle, const char *propertyName )
+-{
+-	IMaterial *material = ( IMaterial * )materialHandle;
+-	IMaterialVar *var;
+-	bool found;
+-	var = material->FindVar( propertyName, &found, false );
+-	if( found )
++	}
++	virtual void RecomputeStateSnapshots() 
++	{
++
++	}
++	virtual bool IsTranslucent() 
++	{
++		return false;
++	}
++	virtual bool IsAlphaTested() 
++	{
++		return false;
++	}
++	virtual bool IsVertexLit() 
++	{
++		return false;
++	}
++	virtual VertexFormat_t GetVertexFormat() const
++	{
++		return VertexFormat_t();
++	}
++	virtual bool HasProxy(void) const
++	{
++		return false;
++	}
++	virtual bool UsesEnvCubemap(void) 
++	{
++		return false;
++	}
++	virtual bool NeedsTangentSpace(void) 
++	{
++		return false;
++	}
++	virtual bool NeedsPowerOfTwoFrameBufferTexture(bool bCheckSpecificToThisFrame) 
++	{
++		return false;
++	}
++	virtual bool NeedsFullFrameBufferTexture(bool bCheckSpecificToThisFrame) 
++	{
++		return false;
++	}
++	virtual bool NeedsSoftwareSkinning(void) 
++	{
++		return false;
++	}
++	virtual void AlphaModulate(float alpha) 
++	{
++
++	}
++	virtual void ColorModulate(float r, float g, float b) 
++	{
++
++	}
++	virtual void SetMaterialVarFlag(MaterialVarFlags_t flag, bool on) 
++	{
++
++	}
++	virtual bool GetMaterialVarFlag(MaterialVarFlags_t flag) const
++	{
++		return false;
++	}
++	virtual void GetReflectivity(Vector& reflect) 
++	{
++
++	}
++	virtual bool GetPropertyFlag(MaterialPropertyTypes_t type) 
++	{
++		return false;
++	}
++	virtual bool IsTwoSided() 
++	{
++		return false;
++	}
++	virtual void SetShader(const char *pShaderName) 
++	{
++
++	}
++	virtual int GetNumPasses(void) 
++	{
++		return 0;
++	}
++	virtual int GetTextureMemoryBytes(void) 
++	{
++		return 0;
++	}
++	virtual void Refresh() 
++	{
++
++	}
++	virtual bool NeedsLightmapBlendAlpha(void) 
++	{
++		return false;
++	}
++	virtual bool NeedsSoftwareLighting(void) 
++	{
++		return false;
++	}
++	virtual int ShaderParamCount() const
+ 	{
+-		return var->GetStringValue();
++		return 0;
+ 	}
+-	else
++	virtual IMaterialVar	** GetShaderParams(void) 
+ 	{
+ 		return NULL;
+ 	}
+-}
++	virtual bool IsErrorMaterial() const
++	{
++		return false;
++	}
++	virtual void SetUseFixedFunctionBakedLighting(bool bEnable) 
++	{
+ 
+-const char *GetMaterialShaderName( MaterialSystemMaterial_t materialHandle )
++	}
++	virtual float GetAlphaModulation() 
++	{
++		return 0;
++	}
++	virtual void GetColorModulation(float *r, float *g, float *b) 
++	{
++
++	}
++	virtual MorphFormat_t GetMorphFormat() const
++	{
++		return MorphFormat_t();
++	}
++	virtual IMaterialVar * FindVarFast(char const *pVarName, unsigned int *pToken) 
++	{
++		return NULL;
++	}
++	virtual void SetShaderAndParams(KeyValues *pKeyValues) 
++	{
++
++	}
++	virtual const char * GetShaderName() const
++	{
++		return NULL;
++	}
++	virtual void DeleteIfUnreferenced() 
++	{
++
++	}
++	virtual bool IsSpriteCard() 
++	{
++		return false;
++	}
++	virtual void CallBindProxy(void *proxyData) 
++	{
++
++	}
++	virtual IMaterial		* CheckProxyReplacement(void *proxyData) 
++	{
++		return NULL;
++	}
++	virtual void RefreshPreservingMaterialVars() 
++	{
++
++	}
++	virtual bool WasReloadedFromWhitelist() 
++	{
++		return false;
++	}
++	virtual bool IsPrecached() const
++	{
++		return false;
++	}
++};
++CFakeMaterial g_FakeMaterial;
++
++class CFakeMaterialSystem : public IMaterialSystem
+ {
+-	IMaterial *material = ( IMaterial * )materialHandle;
+-	return material->GetShaderName();
+-}
++public:
++	virtual bool Connect(CreateInterfaceFn factory) 
++	{
++		return false;
++	}
++	virtual void Disconnect() 
++	{
++
++	}
++	virtual void * QueryInterface(const char *pInterfaceName) 
++	{
++		return NULL;
++	}
++	virtual InitReturnVal_t Init() 
++	{
++		return InitReturnVal_t();
++	}
++	virtual void Shutdown() 
++	{
++
++	}
++	virtual CreateInterfaceFn Init(char const* pShaderAPIDLL, IMaterialProxyFactory *pMaterialProxyFactory, CreateInterfaceFn fileSystemFactory, CreateInterfaceFn cvarFactory) 
++	{
++		return CreateInterfaceFn();
++	}
++	virtual void SetShaderAPI(char const *pShaderAPIDLL) 
++	{
++
++	}
++	virtual void SetAdapter(int nAdapter, int nFlags) 
++	{
++
++	}
++	virtual void ModInit() 
++	{
++
++	}
++	virtual void ModShutdown() 
++	{
++
++	}
++	virtual void SetThreadMode(MaterialThreadMode_t mode, int nServiceThread) 
++	{
++
++	}
++	virtual MaterialThreadMode_t GetThreadMode() 
++	{
++		return MaterialThreadMode_t();
++	}
++	virtual bool IsRenderThreadSafe() 
++	{
++		return false;
++	}
++	virtual void ExecuteQueued() 
++	{
++
++	}
++	virtual IMaterialSystemHardwareConfig * GetHardwareConfig(const char *pVersion, int *returnCode) 
++	{
++		return NULL;
++	}
++	virtual bool UpdateConfig(bool bForceUpdate) 
++	{
++		return false;
++	}
++	virtual bool OverrideConfig(const MaterialSystem_Config_t &config, bool bForceUpdate) 
++	{
++		return false;
++	}
++	virtual const MaterialSystem_Config_t & GetCurrentConfigForVideoCard() const
++	{
++		static unsigned char _buf[4096];
++				memset( _buf, 0, sizeof( _buf ) );
++				return reinterpret_cast<const MaterialSystem_Config_t &>( _buf );
++	}
++	virtual bool GetRecommendedConfigurationInfo(int nDXLevel, KeyValues * pKeyValues) 
++	{
++		return false;
++	}
++	virtual int GetDisplayAdapterCount() const
++	{
++		return 0;
++	}
++	virtual int GetCurrentAdapter() const
++	{
++		return 0;
++	}
++	virtual void GetDisplayAdapterInfo(int adapter, MaterialAdapterInfo_t& info) const
++	{
++
++	}
++	virtual int GetModeCount(int adapter) const
++	{
++		return 0;
++	}
++	virtual void GetModeInfo(int adapter, int mode, MaterialVideoMode_t& info) const
++	{
++
++	}
++	virtual void AddModeChangeCallBack(ModeChangeCallbackFunc_t func) 
++	{
++
++	}
++	virtual void GetDisplayMode(MaterialVideoMode_t& mode) const
++	{
++
++	}
++	virtual bool SetMode(void* hwnd, const MaterialSystem_Config_t &config) 
++	{
++		return false;
++	}
++	virtual bool SupportsMSAAMode(int nMSAAMode) 
++	{
++		return false;
++	}
++	virtual const MaterialSystemHardwareIdentifier_t & GetVideoCardIdentifier(void) const
++	{
++		static unsigned char _buf[4096];
++				memset( _buf, 0, sizeof( _buf ) );
++				return reinterpret_cast<const MaterialSystemHardwareIdentifier_t &>( _buf );
++	}
++	virtual void SpewDriverInfo() const
++	{
++
++	}
++	virtual void GetDXLevelDefaults(uint &max_dxlevel, uint &recommended_dxlevel) 
++	{
++
++	}
++	virtual void GetBackBufferDimensions(int &width, int &height) const
++	{
++
++	}
++	virtual ImageFormat GetBackBufferFormat() const
++	{
++		return ImageFormat();
++	}
++	virtual bool SupportsHDRMode(HDRType_t nHDRModede) 
++	{
++		return false;
++	}
++	virtual bool AddView(void* hwnd) 
++	{
++		return false;
++	}
++	virtual void RemoveView(void* hwnd) 
++	{
++
++	}
++	virtual void SetView(void* hwnd) 
++	{
++
++	}
++	virtual void BeginFrame(float frameTime) 
++	{
++
++	}
++	virtual void EndFrame() 
++	{
++
++	}
++	virtual void Flush(bool flushHardware) 
++	{
++
++	}
++	virtual void SwapBuffers() 
++	{
++
++	}
++	virtual void EvictManagedResources() 
++	{
++
++	}
++	virtual void ReleaseResources(void) 
++	{
++
++	}
++	virtual void ReacquireResources(void) 
++	{
++
++	}
++	virtual void AddReleaseFunc(MaterialBufferReleaseFunc_t func) 
++	{
++
++	}
++	virtual void RemoveReleaseFunc(MaterialBufferReleaseFunc_t func) 
++	{
++
++	}
++	virtual void AddRestoreFunc(MaterialBufferRestoreFunc_t func) 
++	{
++
++	}
++	virtual void RemoveRestoreFunc(MaterialBufferRestoreFunc_t func) 
++	{
++
++	}
++	virtual void ResetTempHWMemory(bool bExitingLevel) 
++	{
++
++	}
++	virtual void HandleDeviceLost() 
++	{
++
++	}
++	virtual int ShaderCount() const
++	{
++		return 0;
++	}
++	virtual int GetShaders(int nFirstShader, int nMaxCount, IShader **ppShaderList) const
++	{
++		return 0;
++	}
++	virtual int ShaderFlagCount() const
++	{
++		return 0;
++	}
++	virtual const char * ShaderFlagName(int nIndex) const
++	{
++		return NULL;
++	}
++	virtual void GetShaderFallback(const char *pShaderName, char *pFallbackShader, int nFallbackLength) 
++	{
++
++	}
++	virtual IMaterialProxyFactory * GetMaterialProxyFactory() 
++	{
++		return NULL;
++	}
++	virtual void SetMaterialProxyFactory(IMaterialProxyFactory* pFactory) 
++	{
++
++	}
++	virtual void EnableEditorMaterials() 
++	{
++
++	}
++	virtual void SetInStubMode(bool bInStubMode) 
++	{
++
++	}
++	virtual void DebugPrintUsedMaterials(const char *pSearchSubString, bool bVerbose) 
++	{
++
++	}
++	virtual void DebugPrintUsedTextures(void) 
++	{
++
++	}
++	virtual void ToggleSuppressMaterial(char const* pMaterialName) 
++	{
++
++	}
++	virtual void ToggleDebugMaterial(char const* pMaterialName) 
++	{
++
++	}
++	virtual bool UsingFastClipping(void) 
++	{
++		return false;
++	}
++	virtual int StencilBufferBits(void) 
++	{
++		return 0;
++	}
++	virtual void UncacheAllMaterials() 
++	{
++
++	}
++	virtual void UncacheUnusedMaterials(bool bRecomputeStateSnapshots) 
++	{
++
++	}
++	virtual void CacheUsedMaterials() 
++	{
++
++	}
++	virtual void ReloadTextures() 
++	{
++
++	}
++	virtual void ReloadMaterials(const char *pSubString) 
++	{
++
++	}
++	virtual IMaterial * CreateMaterial(const char *pMaterialName, KeyValues *pVMTKeyValues) 
++	{
++		return NULL;
++	}
++	virtual IMaterial * FindMaterial(char const* pMaterialName, const char *pTextureGroupName, bool complain, const char *pComplainPrefix) 
++	{
++		g_FakeMaterial.m_pName = pMaterialName;
++				return &g_FakeMaterial;
++	}
++	virtual bool IsMaterialLoaded(char const* pMaterialName) 
++	{
++		return false;
++	}
++	virtual MaterialHandle_t FirstMaterial() const
++	{
++		return MaterialHandle_t();
++	}
++	virtual MaterialHandle_t NextMaterial(MaterialHandle_t h) const
++	{
++		return MaterialHandle_t();
++	}
++	virtual MaterialHandle_t InvalidMaterial() const
++	{
++		return MaterialHandle_t();
++	}
++	virtual IMaterial* GetMaterial(MaterialHandle_t h) const
++	{
++		return NULL;
++	}
++	virtual int GetNumMaterials() const
++	{
++		return 0;
++	}
++	virtual void SetAsyncTextureLoadCache(void* hFileCache) 
++	{
++
++	}
++	virtual ITexture * FindTexture(char const* pTextureName, const char *pTextureGroupName, bool complain, int nAdditionalCreationFlags) 
++	{
++		return NULL;
++	}
++	virtual bool IsTextureLoaded(char const* pTextureName) const
++	{
++		return false;
++	}
++	virtual ITexture * CreateProceduralTexture(const char	*pTextureName, const char *pTextureGroupName, int w, int h, ImageFormat fmt, int nFlags) 
++	{
++		return NULL;
++	}
++	virtual void BeginRenderTargetAllocation() 
++	{
++
++	}
++	virtual void EndRenderTargetAllocation() 
++	{
++
++	}
++	virtual ITexture * CreateRenderTargetTexture(int w, int h, RenderTargetSizeMode_t sizeMode, ImageFormat	format, MaterialRenderTargetDepth_t depth) 
++	{
++		return NULL;
++	}
++	virtual ITexture * CreateNamedRenderTargetTextureEx(const char *pRTName, int w, int h, RenderTargetSizeMode_t sizeMode, ImageFormat format, MaterialRenderTargetDepth_t depth, unsigned int textureFlags, unsigned int renderTargetFlags) 
++	{
++		return NULL;
++	}
++	virtual ITexture * CreateNamedRenderTargetTexture(const char *pRTName, int w, int h, RenderTargetSizeMode_t sizeMode, ImageFormat format, MaterialRenderTargetDepth_t depth, bool bClampTexCoords, bool bAutoMipMap) 
++	{
++		return NULL;
++	}
++	virtual ITexture * CreateNamedRenderTargetTextureEx2(const char *pRTName, int w, int h, RenderTargetSizeMode_t sizeMode, ImageFormat format, MaterialRenderTargetDepth_t depth, unsigned int textureFlags, unsigned int renderTargetFlags) 
++	{
++		return NULL;
++	}
++	virtual void BeginLightmapAllocation() 
++	{
++
++	}
++	virtual void EndLightmapAllocation() 
++	{
++
++	}
++	virtual int AllocateLightmap(int width, int height, int offsetIntoLightmapPage[2], IMaterial *pMaterial) 
++	{
++		return 0;
++	}
++	virtual int AllocateWhiteLightmap(IMaterial *pMaterial) 
++	{
++		return 0;
++	}
++	virtual void UpdateLightmap(int lightmapPageID, int lightmapSize[2], int offsetIntoLightmapPage[2], float *pFloatImage, float *pFloatImageBump1, float *pFloatImageBump2, float *pFloatImageBump3) 
++	{
++
++	}
++	virtual int GetNumSortIDs() 
++	{
++		return 0;
++	}
++	virtual void GetSortInfo(MaterialSystem_SortInfo_t *sortInfoArray) 
++	{
++
++	}
++	virtual void GetLightmapPageSize(int lightmap, int *width, int *height) const
++	{
++
++	}
++	virtual void ResetMaterialLightmapPageInfo() 
++	{
++
++	}
++	virtual void ClearBuffers(bool bClearColor, bool bClearDepth, bool bClearStencil) 
++	{
++
++	}
++	virtual IMatRenderContext * GetRenderContext() 
++	{
++		return NULL;
++	}
++	virtual bool SupportsShadowDepthTextures(void) 
++	{
++		return false;
++	}
++	virtual void BeginUpdateLightmaps(void) 
++	{
++
++	}
++	virtual void EndUpdateLightmaps(void) 
++	{
++
++	}
++	virtual MaterialLock_t Lock() 
++	{
++		return MaterialLock_t();
++	}
++	virtual void Unlock(MaterialLock_t) 
++	{
++
++	}
++	virtual ImageFormat GetShadowDepthTextureFormat() 
++	{
++		return ImageFormat();
++	}
++	virtual bool SupportsFetch4(void) 
++	{
++		return false;
++	}
++	virtual IMatRenderContext * CreateRenderContext(MaterialContextType_t type) 
++	{
++		return NULL;
++	}
++	virtual IMatRenderContext * SetRenderContext(IMatRenderContext *) 
++	{
++		return NULL;
++	}
++	virtual bool SupportsCSAAMode(int nNumSamples, int nQualityLevel) 
++	{
++		return false;
++	}
++	virtual void RemoveModeChangeCallBack(ModeChangeCallbackFunc_t func) 
++	{
++
++	}
++	virtual IMaterial * FindProceduralMaterial(const char *pMaterialName, const char *pTextureGroupName, KeyValues *pVMTKeyValues) 
++	{
++		return NULL;
++	}
++	virtual ImageFormat GetNullTextureFormat() 
++	{
++		return ImageFormat();
++	}
++	virtual void AddTextureAlias(const char *pAlias, const char *pRealName) 
++	{
++
++	}
++	virtual void RemoveTextureAlias(const char *pAlias) 
++	{
++
++	}
++	virtual int AllocateDynamicLightmap(int lightmapSize[2], int *pOutOffsetIntoPage, int frameID) 
++	{
++		return 0;
++	}
++	virtual void SetExcludedTextures(const char *pScriptName) 
++	{
++
++	}
++	virtual void UpdateExcludedTextures(void) 
++	{
++
++	}
++	virtual bool IsInFrame() const
++	{
++		return false;
++	}
++	virtual void CompactMemory() 
++	{
++
++	}
++	virtual void ReloadFilesInList(IFileList *pFilesToReload) 
++	{
++
++	}
++	virtual bool AllowThreading(bool bAllow, int nServiceThread) 
++	{
++		return false;
++	}
++	virtual IMaterial * FindMaterialEx(char const* pMaterialName, const char *pTextureGroupName, int nContext, bool complain, const char *pComplainPrefix) 
++	{
++		return NULL;
++	}
++	virtual void DoStartupShaderPreloading(void) 
++	{
++
++	}
++	virtual void SetRenderTargetFrameBufferSizeOverrides(int nWidth, int nHeight) 
++	{
++
++	}
++	virtual void GetRenderTargetFrameBufferDimensions(int & nWidth, int & nHeight) 
++	{
++
++	}
++	virtual char * GetDisplayDeviceName() const
++	{
++		return NULL;
++	}
++	virtual ITexture* CreateTextureFromBits(int w, int h, int mips, ImageFormat fmt, int srcBufferSize, byte* srcBits) 
++	{
++		return NULL;
++	}
++	virtual void OverrideRenderTargetAllocation(bool rtAlloc) 
++	{
++
++	}
++	virtual ITextureCompositor* NewTextureCompositor(int w, int h, const char* pCompositeName, int nTeamNum, uint64 randomSeed, KeyValues* stageDesc, uint32 texCompositeCreateFlags) 
++	{
++		return NULL;
++	}
++	virtual void AsyncFindTexture(const char* pFilename, const char *pTextureGroupName, IAsyncTextureOperationReceiver* pRecipient, void* pExtraArgs, bool bComplain, int nAdditionalCreationFlags) 
++	{
++
++	}
++	virtual ITexture* CreateNamedTextureFromBitsEx(const char* pName, const char *pTextureGroupName, int w, int h, int mips, ImageFormat fmt, int srcBufferSize, byte* srcBits, int nFlags) 
++	{
++		return NULL;
++	}
++	virtual bool AddTextureCompositorTemplate(const char* pName, KeyValues* pTmplDesc, int nTexCompositeTemplateFlags) 
++	{
++		return false;
++	}
++	virtual bool VerifyTextureCompositorTemplates() 
++	{
++		return false;
++	}
++	virtual RenderBackend_t GetRenderBackend() const
++	{
++		return RenderBackend_t();
++	}
++	virtual void SuspendTextureStreaming() 
++	{
++
++	}
++	virtual void ResumeTextureStreaming() 
++	{
++
++	}
++};
++static CFakeMaterialSystem g_FakeMatSys;
++
++void LoadMaterialSystemInterface( CreateInterfaceFn fileSystemFactory )
++{
++	(void)fileSystemFactory;
++	g_pMaterialSystem = &g_FakeMatSys;
++}
++
++void InitMaterialSystem( const char *materialBaseDirPath, CreateInterfaceFn fileSystemFactory )
++{
++	(void)materialBaseDirPath; (void)fileSystemFactory;
++	g_pMaterialSystem = &g_FakeMatSys;
++}
++
++void ShutdownMaterialSystem()
++{
++	g_pMaterialSystem = NULL;
++}
++
++MaterialSystemMaterial_t FindMaterial( const char *materialName, bool *pFound, bool bComplain )
++{
++	(void)bComplain;
++	g_FakeMaterial.m_pName = materialName;
++	if ( pFound ) *pFound = true;
++	return &g_FakeMaterial;
++}
++
++#include <stdio.h>
++#include <stdlib.h>
++
++static bool ReadVTFSizesFromPath( const char *path, int *pW, int *pH )
++{
++	FILE *f = fopen( path, "rb" );
++	if ( !f )
++		return false;
++	unsigned char hdr[20];
++	size_t got = fread( hdr, 1, sizeof( hdr ), f );
++	fclose( f );
++	if ( got < sizeof( hdr ) || memcmp( hdr, "VTF\0", 4 ) != 0 )
++		return false;
++	int w = hdr[16] | ( hdr[17] << 8 );
++	int h = hdr[18] | ( hdr[19] << 8 );
++	if ( !w || !h )
++		return false;
++	*pW = w;
++	*pH = h;
++	return true;
++}
++
++void GetMaterialDimensions( MaterialSystemMaterial_t materialHandle, int *width, int *height )
++{
++	int w = 256, h = 256;
++	CFakeMaterial *pMat = (CFakeMaterial *)materialHandle;
++	const char *pName = pMat ? pMat->m_pName : g_FakeMaterial.m_pName;
++	if ( pName && *pName )
++	{
++		char rel[512];
++		strncpy( rel, pName, sizeof( rel ) - 1 );
++		rel[sizeof( rel ) - 1] = 0;
++		for ( char *s = rel; *s; ++s )
++		{
++			if ( *s == '\\' )
++				*s = '/';
++			else if ( *s >= 'A' && *s <= 'Z' )
++				*s = (char)( *s - 'A' + 'a' );
++		}
++		char path[1024];
++		const char *pGame = getenv( "NORDGRAD_GAME" );
++		if ( pGame && *pGame )
++		{
++			snprintf( path, sizeof( path ), "%s/materials/%s.vtf", pGame, rel );
++			ReadVTFSizesFromPath( path, &w, &h );
++		}
++		if ( w == 256 && h == 256 )
++		{
++			snprintf( path, sizeof( path ), "materials/%s.vtf", rel );
++			ReadVTFSizesFromPath( path, &w, &h );
++		}
++	}
++	if ( width ) *width = w;
++	if ( height ) *height = h;
++}
++
++int GetMaterialShaderPropertyBool( MaterialSystemMaterial_t materialHandle, int propID )
++{ (void)materialHandle; (void)propID; return 0; }
++
++int GetMaterialShaderPropertyInt( MaterialSystemMaterial_t materialHandle, int propID )
++{
++	if ( propID == UTILMATLIB_OPACITY )
++	{
++		CFakeMaterial *pMat = (CFakeMaterial *)materialHandle;
++		const char *pName = pMat ? pMat->m_pName : g_FakeMaterial.m_pName;
++		if ( pName && ( strstr( pName, "glass" ) || strstr( pName, "water" ) ) )
++			return UTILMATLIB_TRANSLUCENT;
++		return UTILMATLIB_OPAQUE;
++	}
++	(void)materialHandle; (void)propID;
++	return 0;
++}
++
++const char *GetMaterialVar( MaterialSystemMaterial_t materialHandle, const char *propertyName )
++{ (void)materialHandle; (void)propertyName; return NULL; }
++
++void GetMaterialReflectivity( MaterialSystemMaterial_t materialHandle, float *reflectivityVect )
++{
++	(void)materialHandle;
++	if ( reflectivityVect ) { reflectivityVect[0] = reflectivityVect[1] = reflectivityVect[2] = 1.0f; }
++}
++
++const char *GetMaterialShaderName( MaterialSystemMaterial_t materialHandle )
++{ (void)materialHandle; return "LightmappedGeneric"; }
+diff --git a/src/utils/vbsp/cubemap.cpp b/src/utils/vbsp/cubemap.cpp
+index 829efdf..3cd1e33 100644
+--- a/src/utils/vbsp/cubemap.cpp
++++ b/src/utils/vbsp/cubemap.cpp
+@@ -200,9 +200,20 @@ static bool LoadSrcVTFFiles( IVTFTexture *pSrcVTFTextures[6], const char *pSkybo
+ 		sprintf( srcMaterialName, "%s%s", pSkyboxMaterialBaseName, facingName[i] );
+ 
+ 		IMaterial *pSkyboxMaterial = g_pMaterialSystem->FindMaterial( srcMaterialName, "skybox" );
+-		//IMaterialVar *pSkyTextureVar = pSkyboxMaterial->FindVar( bHDR ? "$hdrbasetexture" : "$basetexture", NULL ); //, bHDR ? false : true );
+-		IMaterialVar *pSkyTextureVar = pSkyboxMaterial->FindVar( "$basetexture", NULL ); // Since we're setting it to black anyway, just use $basetexture for HDR
++		if ( !pSkyboxMaterial )
++		{
++			return false;
++		}
++		IMaterialVar *pSkyTextureVar = pSkyboxMaterial->FindVar( "$basetexture", NULL );
++		if ( !pSkyTextureVar )
++		{
++			return false;
++		}
+ 		const char *vtfName = pSkyTextureVar->GetStringValue();
++		if ( !vtfName || !vtfName[0] )
++		{
++			return false;
++		}
+ 		char srcVTFFileName[MAX_PATH];
+ 		Q_snprintf( srcVTFFileName, MAX_PATH, "materials/%s.vtf", vtfName );
+ 
+diff --git a/src/utils/vbsp/textures.cpp b/src/utils/vbsp/textures.cpp
+index 4f49c5d..b13945f 100644
+--- a/src/utils/vbsp/textures.cpp
++++ b/src/utils/vbsp/textures.cpp
+@@ -47,6 +47,11 @@ static qboolean StringIsTrue( const char *str )
+ 	return false;
+ }
+ 
++static bool MatNameIs( const char *a, const char *b )
++{
++	return Q_strcasecmp( a, b ) == 0;
++}
++
+ int	FindMiptex (const char *name)
+ {
+ 	int		i;
+@@ -79,6 +84,50 @@ int	FindMiptex (const char *name)
+ 	if (!found)
+ 		Warning("Material not found!: %s\n", name );
+ 
++	// Linux MaterialStub ne otdaet %compile* vars: fallback po imeni materiala.
++	if ( MatNameIs( name, "tools/toolsskybox" ) )
++	{
++		textureref[i].flags |= SURF_SKY | SURF_NOLIGHT;
++	}
++	else if ( MatNameIs( name, "tools/toolsskybox2d" ) )
++	{
++		textureref[i].flags |= SURF_SKY | SURF_SKY2D | SURF_NOLIGHT;
++	}
++	else if ( MatNameIs( name, "tools/toolshit" ) )
++	{
++		textureref[i].flags |= SURF_NODRAW | SURF_NOLIGHT | SURF_HINT;
++	}
++	else if ( MatNameIs( name, "tools/toolsskip" ) )
++	{
++		textureref[i].flags |= SURF_NODRAW | SURF_NOLIGHT | SURF_SKIP;
++	}
++	else if ( MatNameIs( name, "tools/toolsorigin" ) )
++	{
++		textureref[i].contents |= CONTENTS_ORIGIN | CONTENTS_DETAIL;
++		textureref[i].flags |= SURF_NODRAW | SURF_NOLIGHT;
++	}
++	else if ( MatNameIs( name, "tools/toolsplayerclip" ) )
++	{
++		textureref[i].contents |= CONTENTS_PLAYERCLIP | CONTENTS_MONSTERCLIP;
++		textureref[i].flags |= SURF_NODRAW | SURF_NOLIGHT;
++	}
++	else if ( MatNameIs( name, "tools/toolsnpcclip" ) )
++	{
++		textureref[i].contents |= CONTENTS_MONSTERCLIP;
++		textureref[i].flags |= SURF_NODRAW | SURF_NOLIGHT;
++	}
++	else if ( MatNameIs( name, "tools/toolstrigger" ) )
++	{
++		textureref[i].flags |= ( SURF_NOLIGHT | SURF_TRIGGER );
++		if ( g_NodrawTriggers )
++		{
++			textureref[i].flags |= SURF_NODRAW;
++		}
++	}
++	else if ( MatNameIs( name, "tools/toolsnodraw" ) )
++	{
++		textureref[i].flags |= SURF_NODRAW | SURF_NOLIGHT;
++	}
+ 	// HANDLE ALL OF THE STUFF THAT ISN'T RENDERED WITH THE MATERIAL THAT IS ONE IT.
+ 	
+ 	// handle sky
+diff --git a/src/utils/vrad/lightmap.cpp b/src/utils/vrad/lightmap.cpp
+index 7772e5c..6a71750 100644
+--- a/src/utils/vrad/lightmap.cpp
++++ b/src/utils/vrad/lightmap.cpp
+@@ -89,7 +89,7 @@ int CNormalList::FindOrAddNormal( Vector const &vNormal )
+ 	for( int iDim=0; iDim < 3; iDim++ )
+ 	{
+ 		gi[iDim] = (int)( ((vNormal[iDim] + 1.0f) * 0.5f) * NUM_SUBDIVS - 0.000001f );
+-		gi[iDim] = min( gi[iDim], NUM_SUBDIVS );
++		gi[iDim] = min( gi[iDim], (int)NUM_SUBDIVS );
+ 		gi[iDim] = max( gi[iDim], 0 );
+ 	}
+ 
+@@ -2533,7 +2533,7 @@ static void GatherSampleLightAt4Points( SSE_SampleInfo_t& info, int sampleIdx, i
+ 			if (info.m_WarnFace != info.m_FaceNum)
+ 			{
+ 				Warning ("\nWARNING: Too many light styles on a face at (%f, %f, %f)\n",
+-					info.m_Points.x.m128_f32[0], info.m_Points.y.m128_f32[0], info.m_Points.z.m128_f32[0] );
++					SubFloat( info.m_Points.x, 0 ), SubFloat( info.m_Points.y, 0 ), SubFloat( info.m_Points.z, 0 ) );
+ 				info.m_WarnFace = info.m_FaceNum;
+ 			}
+ 			continue;
+diff --git a/src/utils/vrad/radial.cpp b/src/utils/vrad/radial.cpp
+index 5dc99b5..cb6c5f9 100644
+--- a/src/utils/vrad/radial.cpp
++++ b/src/utils/vrad/radial.cpp
+@@ -176,8 +176,8 @@ void AddBouncedToRadial( radial_t *rad,
+ 	distt = (coordmaxs[1] - coordmins[1]);
+ 
+ 	// patches less than a luxel in size could be mistakeningly filtered, so clamp.
+-	dists = max( 1.0, dists );
+-	distt = max( 1.0, distt );
++	dists = max( 1.0f, dists );
++	distt = max( 1.0f, distt );
+ 
+ 	// find possible domain of patch influence
+   	s_min = ( int )( coord[0] - dists * RADIALDIST );
+diff --git a/src/utils/vrad/trace.cpp b/src/utils/vrad/trace.cpp
+index e0926e2..a9cce29 100644
+--- a/src/utils/vrad/trace.cpp
++++ b/src/utils/vrad/trace.cpp
+@@ -133,7 +133,7 @@ public:
+ 			addedCoverage[s] = 0.0f;
+ 			if ( ( sign >> s) & 0x1 )
+ 			{
+-				addedCoverage[s] = ComputeCoverageFromTexture( b0->m128_f32[s], b1->m128_f32[s], b2->m128_f32[s], hitID );
++				addedCoverage[s] = ComputeCoverageFromTexture( SubFloat( *b0, s ), SubFloat( *b1, s ), SubFloat( *b2, s ), hitID );
+ 			}
+ 		}
+ 		m_coverage = AddSIMD( m_coverage, LoadUnalignedSIMD( addedCoverage ) );
+@@ -169,7 +169,7 @@ void TestLine( const FourVectors& start, const FourVectors& stop,
+ 	{
+ 		visibility[i] = 1.0f;
+ 		if ( ( rt_result.HitIds[i] != -1 ) &&
+-		     ( rt_result.HitDistance.m128_f32[i] < len.m128_f32[i] ) )
++		     ( SubFloat( rt_result.HitDistance, i ) < SubFloat( len, i ) ) )
+ 		{
+ 			visibility[i] = 0.0f;
+ 		}
+@@ -373,7 +373,7 @@ void TestLine_DoesHitSky( FourVectors const& start, FourVectors const& stop,
+ 	{
+ 		aOcclusion[i] = 0.0f;
+ 		if ( ( rt_result.HitIds[i] != -1 ) &&
+-		     ( rt_result.HitDistance.m128_f32[i] < len.m128_f32[i] ) )
++		     ( SubFloat( rt_result.HitDistance, i ) < SubFloat( len, i ) ) )
+ 		{
+ 			int id = g_RtEnv.OptimizedTriangleList[rt_result.HitIds[i]].m_Data.m_IntersectData.m_nTriangleID;
+ 			if ( !( id & TRACE_ID_SKY ) )
+diff --git a/src/utils/vrad/vrad.cpp b/src/utils/vrad/vrad.cpp
+index 0327d47..6834d68 100644
+--- a/src/utils/vrad/vrad.cpp
++++ b/src/utils/vrad/vrad.cpp
+@@ -93,7 +93,7 @@ bool g_bOnlyStaticProps = false;
+ bool g_bShowStaticPropNormals = false;
+ 
+ 
+-float		gamma = 0.5;
++float		vrad_gamma = 0.5;
+ float		indirect_sun = 1.0;
+ float		reflectivityScale = 1.0;
+ qboolean	do_extra = true;
+diff --git a/src/utils/vrad/vrad.h b/src/utils/vrad/vrad.h
+index 67a0744..d1718e4 100644
+--- a/src/utils/vrad/vrad.h
++++ b/src/utils/vrad/vrad.h
+@@ -336,7 +336,7 @@ extern dface_t *g_pFaces;
+ extern bool g_bMPIProps;
+ 
+ extern	byte	nodehit[MAX_MAP_NODES];
+-extern  float	gamma;
++extern  float	vrad_gamma;
+ extern	float	indirect_sun;
+ extern	float	smoothing_threshold;
+ extern	int		dlight_map;
+diff --git a/src/utils/vrad/vraddetailprops.cpp b/src/utils/vrad/vraddetailprops.cpp
+index c74774a..18ef922 100644
+--- a/src/utils/vrad/vraddetailprops.cpp
++++ b/src/utils/vrad/vraddetailprops.cpp
+@@ -226,7 +226,7 @@ static void ComputeMaxDirectLighting( DetailObjectLump_t& prop, Vector* maxcolor
+ 		normal4.DuplicateVector( normal );
+ 
+ 		GatherSampleLightSSE ( out, dl, -1, origin4, &normal4, 1, iThread );
+-		VectorMA( maxcolor[dl->light.style], out.m_flFalloff.m128_f32[0] * out.m_flDot[0].m128_f32[0], dl->light.intensity, maxcolor[dl->light.style] );
++		VectorMA( maxcolor[dl->light.style], SubFloat( out.m_flFalloff, 0 ) * SubFloat( out.m_flDot[0], 0 ), dl->light.intensity, maxcolor[dl->light.style] );
+ 	}
+ }
+ 
+@@ -523,7 +523,8 @@ private:
+ 	bool TestPointAgainstSkySurface( Vector const &pt, dface_t *pFace )
+ 	{
+ 		// Create sky face winding.
+-		winding_t *pWinding = WindingFromFace( pFace, Vector( 0.0f, 0.0f, 0.0f ) );
++		Vector vOrigin( 0.0f, 0.0f, 0.0f );
++		winding_t *pWinding = WindingFromFace( pFace, vOrigin );
+ 
+ 		// Test point in winding. (Since it is at the node, it is in the plane.)
+ 		bool bRet = PointInWinding( pt, pWinding );
+diff --git a/src/utils/vrad/vradstaticprops.cpp b/src/utils/vrad/vradstaticprops.cpp
+index c6f127a..edc70e3 100644
+--- a/src/utils/vrad/vradstaticprops.cpp
++++ b/src/utils/vrad/vradstaticprops.cpp
+@@ -1086,12 +1086,13 @@ void CVradStaticPropMgr::Init()
+ {
+ 	CreateInterfaceFn physicsFactory = GetPhysicsFactory();
+ 	if ( !physicsFactory )
+-		Error( "Unable to load vphysics DLL." );
++		Msg( "vphysics DLL unavailable: static prop shadows will use AABBs.\n" );
++		return;
+ 		
+ 	s_pPhysCollision = (IPhysicsCollision *)physicsFactory( VPHYSICS_COLLISION_INTERFACE_VERSION, NULL );
+ 	if( !s_pPhysCollision )
+ 	{
+-		Error( "Unable to get '%s' for physics interface.", VPHYSICS_COLLISION_INTERFACE_VERSION );
++		Msg( "Unable to get '%s' for physics interface; AABB shadows.\n", VPHYSICS_COLLISION_INTERFACE_VERSION );
+ 		return;
+ 	}
+ 
+@@ -1199,7 +1200,7 @@ void ComputeDirectLightingAtPoint( Vector &position, Vector &normal, Vector &out
+ 		GatherSampleLightSSE( sampleOutput, dl, -1, adjusted_pos4, &normal4, 1, iThread, nLFlags | GATHERLFLAGS_FORCE_FAST,
+ 		                      static_prop_id_to_skip, flEpsilon );
+ 		
+-		VectorMA( outColor, sampleOutput.m_flFalloff.m128_f32[0] * sampleOutput.m_flDot[0].m128_f32[0], dl->light.intensity, outColor );
++		VectorMA( outColor, SubFloat( sampleOutput.m_flFalloff, 0 ) * SubFloat( sampleOutput.m_flDot[0], 0 ), dl->light.intensity, outColor );
+ 	}
+ }
+ 

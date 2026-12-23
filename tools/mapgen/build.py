@@ -1421,12 +1421,14 @@ class Town:
         for x0, y0, x1, y1, mat in tile_rects(xs, ys, label):
             self.box(x0, y0, -64, x1, y1, 0, NODRAW, detail=False, top=mat)
 
-        # небо
-        self.box(-sx - 64, -sy - 64, 0, -sx, sy + 64, 1088, SKY, detail=False)
-        self.box(sx, -sy - 64, 0, sx + 64, sy + 64, 1088, SKY, detail=False)
-        self.box(-sx, -sy - 64, 0, sx, -sy, 1088, SKY, detail=False)
-        self.box(-sx, sy, 0, sx, sy + 64, 1088, SKY, detail=False)
-        self.box(-sx, -sy, 1024, sx, sy, 1088, SKY, detail=False)
+        # небо: стены утоплены в землю и перекрываются объёмно (без коplanar-контактов),
+        # потолок шире стен, снизу — плита-пол на всю оболочку
+        self.box(-sx - 64, -sy - 64, -128, -sx, sy + 64, 1088, SKY, detail=False)
+        self.box(sx, -sy - 64, -128, sx + 64, sy + 64, 1088, SKY, detail=False)
+        self.box(-sx - 64, -sy - 64, -128, sx + 64, -sy, 1088, SKY, detail=False)
+        self.box(-sx - 64, sy, -128, sx + 64, sy + 64, 1088, SKY, detail=False)
+        self.box(-sx - 64, -sy - 64, 1024, sx + 64, sy + 64, 1088, SKY, detail=False)
+        self.box(-sx - 128, -sy - 128, -256, sx + 128, sy + 128, -32, SKY, detail=False)
 
         # ограждение города и невидимая стена над ним
         bx, by = 2560, 1920
