@@ -20,6 +20,18 @@ hook.Add("HUDPaint", "NordgradDyingOverlay", function()
 
     draw.SimpleText("ВЫ БЕЗ СОЗНАНИЯ", "DermaLarge", w / 2, h * 0.38, Color(255, 220, 220), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     draw.SimpleText("Врач или спасатель может реанимировать вас дефибриллятором", "DermaDefaultBold", w / 2, h * 0.45, Color(255, 255, 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+
+    local delay = Nordgrad.DyingRespawnDelay or 7
+    local remain = delay - (CurTime() - ply:GetNWFloat("NordgradDyingStart", CurTime()))
+
+    if remain > 0 then
+        draw.SimpleText("Возрождение доступно через " .. math.ceil(remain) ..
+            " сек. (любая клавиша или клик мыши)", "DermaDefaultBold", w / 2, h * 0.515, Color(255, 220, 160), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    else
+        local blink = math.floor(CurTime() * 2) % 2 == 0
+        local col = blink and Color(255, 255, 255) or Color(255, 200, 120)
+        draw.SimpleText("Нажмите любую клавишу или клик мыши — ВОЗРОДИТЬСЯ", "DermaLarge", w / 2, h * 0.53, col, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    end
 end)
 
 -- Звуковое предупреждение медикам о новом игроке без сознания

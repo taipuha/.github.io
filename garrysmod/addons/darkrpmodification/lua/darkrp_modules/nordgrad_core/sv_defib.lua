@@ -35,7 +35,8 @@ local function enterDying(ply)
     ply:StripAmmo()
     ply:Freeze(true)
 
-    DarkRP.notify(ply, 1, 5, "Вы без сознания! Медик может вас реанимировать дефибриллятором.")
+    DarkRP.notify(ply, 1, 5, "Вы без сознания! Медик может вас реанимировать дефибриллятором. Через " ..
+        tostring(Nordgrad.DyingRespawnDelay or 7) .. " сек. можно возродиться самому: любая клавиша или клик мыши.")
 
     -- Сообщить медикам и спасателям
     net.Start("NordgradDyingAlert")
@@ -71,6 +72,23 @@ timer.Create("NordgradDyingThink", 1, 0, function()
             ply:Kill()
         end
     end
+end)
+
+-- Добровольный выход из состояния без сознания: через
+-- Nordgrad.DyingRespawnDelay секунд любая клавиша или клик мыши
+-- (все бинды, включая +attack, приходят сюда) = настоящая смерть
+-- и обычное возрождение в DarkRP. До истечения задержки нажатия
+-- игнорируются, чтобы нельзя было мгновенно пропустить реанимацию.
+hook.Add("PlayerBindPress", "NordgradDyingRespawn", function(ply, bind, pressed)
+    if not pressed then return end
+    if not ply.NordgradDying then return end
+
+    local delay = Nordgrad.DyingRespawnDelay or 7
+    local elapsed = CurTime() - (ply.NordgradDyingStart or 0)
+    if elapsed < delay then return end
+
+    clearDying(ply)
+    ply:Kill()
 end)
 
 hook.Add("PlayerDeath", "NordgradDyingClear", function(ply)

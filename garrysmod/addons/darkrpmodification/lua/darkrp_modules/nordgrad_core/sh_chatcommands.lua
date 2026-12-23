@@ -31,3 +31,12 @@ DarkRP.declareChatCommand{
     description = "Показать приветственное окно сервера",
     delay = 0.5,
 }
+
+DarkRP.declareChatCommand{
+    command = "adminmenu",
+    description = "Открыть меню администратора (только админы)",
+    delay = 0.5,
+    condition = function(ply)
+        return IsValid(ply) and ply:IsAdmin()
+    end,
+}

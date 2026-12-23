@@ -24,6 +24,10 @@ hook.Add("InitPostEntity", "NordgradMapProps", function()
         ent:Spawn()
         ent:Activate()
 
+        -- Пропы интерьера — часть мира: физика выключена, группа
+        -- коллизий WORLD, чтобы их нельзя было утащить физганом.
+        ent:SetCollisionGroup(COLLISION_GROUP_WORLD)
+
         local phys = ent:GetPhysicsObject()
         if IsValid(phys) then
             phys:EnableMotion(false)

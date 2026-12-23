@@ -196,9 +196,11 @@ class Town:
 
     def door(self, axis, mid, a0, a1, zf, double=False, title=None, group=None,
              nonownable=False, locked=False, skin=0):
-        leaves = [(a0 + 1, 270 if axis == "x" else 0)]
+        # Шарниры вплотную к краям проёма: иначе по краям полотна
+        # остаются светящиеся щели (модель door01_left шириной 48).
+        leaves = [(a0, 270 if axis == "x" else 0)]
         if double:
-            leaves.append((a1 - 1, 90 if axis == "x" else 180))
+            leaves.append((a1, 90 if axis == "x" else 180))
         names = []
         for _ in leaves:
             self.door_count += 1
@@ -261,7 +263,7 @@ class Town:
         """Внутренняя стена вдоль оси axis; doors: (центр, параметры)."""
         openings = []
         for centre, kw in doors:
-            half = 49 if kw.get("double") else 25
+            half = 48 if kw.get("double") else 24
             openings.append((centre - half, centre + half, zf, zf + 110))
         args = (zf - FLOOR, zf + height, openings)
         if axis == "x":
@@ -273,7 +275,7 @@ class Town:
         for centre, kw in doors:
             if kw.get("open"):
                 continue
-            half = 49 if kw.get("double") else 25
+            half = 48 if kw.get("double") else 24
             opts = {k: v for k, v in kw.items() if k != "open"}
             self.door(axis, pos, centre - half, centre + half, zf, **opts)
 
@@ -309,7 +311,7 @@ class Town:
         top = FLOOR + storey * floors
         openings = {k: [] for k in "nsew"}
         for d in doors:
-            width = d.get("width", 98 if d.get("double") else 50)
+            width = d.get("width", 96 if d.get("double") else 48)
             openings[d["side"]].append((d["at"] - width / 2, d["at"] + width / 2,
                                         FLOOR, FLOOR + d.get("h", 110)))
         for side, centres in (windows or {}).items():
@@ -318,7 +320,7 @@ class Town:
                 for c in centres:
                     if level == 0 and any(
                             d["side"] == side and abs(c - d["at"]) <
-                            d.get("width", 98 if d.get("double") else 50) / 2 + 40
+                            d.get("width", 96 if d.get("double") else 48) / 2 + 40
                             for d in doors):
                         continue
                     openings[side].append((c - 32, c + 32, zf + 38, zf + 104))
@@ -355,7 +357,7 @@ class Town:
             kind = d.get("kind", "door")
             if kind != "door":
                 continue
-            width = d.get("width", 98 if d.get("double") else 50)
+            width = d.get("width", 96 if d.get("double") else 48)
             axis = "x" if side in "ns" else "y"
             mid = {"s": y0 + T / 2, "n": y1 - T / 2,
                    "w": x0 + T / 2, "e": x1 - T / 2}[side]
@@ -1327,10 +1329,32 @@ class Town:
         sx, sy = 2752, 2112
         full = (-sx - 64, -sy - 64, sx + 64, sy + 64)
         self.ground_rects.insert(0, full + ("snow",))
-        self.ground(-2560, 448, 2560, 768, "snow_path")
-        self.ground(-2560, -768, 2560, -448, "snow_path")
-        self.ground(-896, -1920, -576, 1920, "snow_path")
-        self.ground(576, -1920, 896, 1920, "snow_path")
+        # переулки (под улицами: асфальт перекрывает их на пересечениях)
+        for x in (-2304, -864, -224, 736, 1664):
+            self.ground(x, -1920, x + 128, 1920, "snow_path")
+        for y in (-1536, -704, 96):
+            self.ground(-2368, y, 2368, y + 128, "snow_path")
+
+        def street(x0, y0, x1, y1, axis):
+            # проезжая часть, тротуары по краям и прерывистая разметка по оси
+            self.ground(x0, y0, x1, y1, "asphalt")
+            if axis == "x":
+                self.ground(x0, y0 - 56, x1, y0, "sidewalk")
+                self.ground(x0, y1, x1, y1 + 56, "sidewalk")
+                for x in range(int(x0) + 120, int(x1) - 100, 160):
+                    self.ground(x, (y0 + y1) / 2 - 4, x + 72, (y0 + y1) / 2 + 4,
+                                "roadline")
+            else:
+                self.ground(x0 - 56, y0, x0, y1, "sidewalk")
+                self.ground(x1, y0, x1 + 56, y1, "sidewalk")
+                for y in range(int(y0) + 120, int(y1) - 100, 160):
+                    self.ground((x0 + x1) / 2 - 4, y, (x0 + x1) / 2 + 4, y + 72,
+                                "roadline")
+
+        street(-2560, 448, 2560, 768, "x")
+        street(-2560, -768, 2560, -448, "x")
+        street(-896, -1920, -576, 1920, "y")
+        street(576, -1920, 896, 1920, "y")
         self.ground(-576, -448, 576, 448, "cobble")
         self.ground(-64, 448, 64, 832, "cobble")
         self.ground(-1264, 768, -1136, 832, "cobble")
@@ -1369,6 +1393,18 @@ class Town:
             self.box(x0, y0, 0, x1, y1, 88, "stone", top="snow")
             self.box(x0 - 2, y0 - 2, 88, x1 + 2, y1 + 2, 96, "snow")
             self.box(x0, y0, 96, x1, y1, 1024, CLIP)
+
+        # фонари вдоль улиц и вокруг площади
+        for x in range(-2200, 2201, 440):
+            self.streetlamp(x, 412)
+            self.streetlamp(x, 804)
+            self.streetlamp(x, -412)
+            self.streetlamp(x, -804)
+        for y in range(-1800, 1801, 600):
+            self.streetlamp(-540, y)
+            self.streetlamp(540, y)
+            self.streetlamp(-932, y)
+            self.streetlamp(932, y)
 
     def environment(self):
         self.vmf.entity("light_environment", origin="0 0 900", angles="0 215 0",

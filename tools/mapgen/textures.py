@@ -110,6 +110,32 @@ def snow_path(name):
     return np.asarray(pil, np.float32)
 
 
+def asphalt(name, base=(54, 58, 66), size=512):
+    """Тёмный зимний асфальт: шум, каменная крошка, подтаявшая грязь."""
+    rng = rng_for(name)
+    img = solid(size, size, base)
+    img = shade(img, fbm(rng, size, size, 8, 4), 9)
+    dirt = fbm(rng, size, size, 5, 4)
+    img = img - np.clip(dirt - 0.5, 0, 1)[..., None] * np.array((26, 24, 22))
+    img = img + np.clip(0.62 - fbm(rng, size, size, 24, 3), 0, 1)[..., None] * 14
+    for _ in range(2600):
+        x, y = rng.integers(0, size, 2)
+        for ox in (-size, 0, size):
+            for oy in (-size, 0, size):
+                img[(y + oy) % size, (x + ox) % size] += rng.uniform(8, 26)
+    return img
+
+
+def roadline(name, base=(198, 184, 122), size=256):
+    """Изношенная дорожная разметка."""
+    rng = rng_for(name)
+    img = solid(size, size, base)
+    img = shade(img, fbm(rng, size, size, 10, 3), 12)
+    wear = fbm(rng, size, size, 14, 4)
+    img = img - np.clip(wear - 0.45, 0, 1)[..., None] * np.array((120, 116, 104))
+    return img
+
+
 def bricks(name, base, mortar=(166, 164, 164), bw=64, bh=24, size=512,
            variation=20, frost=0.0):
     rng = rng_for(name)
@@ -597,6 +623,10 @@ def catalogue():
     add("snow", lambda: snow("snow"), "snow", scale=0.5)
     add("snow_path", lambda: snow_path("snow_path"), "snow", scale=0.375)
     add("cobble", lambda: cobble("cobble"), "concrete", scale=0.3)
+    add("asphalt", lambda: asphalt("asphalt"), "concrete", scale=0.3)
+    add("sidewalk", lambda: tiles("sidewalk", (132, 138, 146), tile=128), "concrete",
+        scale=0.375)
+    add("roadline", lambda: roadline("roadline"), "concrete", scale=0.375)
     add("stone", lambda: stone_blocks("stone"), "concrete")
     add("ice", lambda: ice("ice"), "ice", scale=1.0)
     add("brick_red", lambda: bricks("brick_red", (132, 74, 66), frost=0.5), "brick")
