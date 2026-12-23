@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Генератор карты rp_nordgrad (заснеженный северный городок для DarkRP).
+"""Генератор карты rp_nordgrad_summer (летний северный город для DarkRP).
 
 Создаёт из кода:
-    map/rp_nordgrad.vmf            - исходник карты (открывается в Hammer++)
+    map/rp_nordgrad_summer.vmf     - исходник карты (открывается в Hammer++)
+    mapsrc/rp_nordgrad_summer/rp_nordgrad_summer.vmf - копия исходника
     map/materials/...              - свои текстуры (VTF + VMT)
     garrysmod/addons/darkrpmodification/lua/darkrp_modules/nordgrad_map/
         sv_mapdata.lua             - координаты камер, спавнов и декораций
@@ -20,6 +21,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import textures  # noqa: E402
 from vmf import (NODRAW, VMF, Fit, box, extrude, polyhedron,  # noqa: E402
                  pyramid)
+
+MAP_NAME = "rp_nordgrad_summer"
 
 SKY = "tools/toolsskybox"
 CLIP = "tools/toolsplayerclip"
@@ -302,7 +305,7 @@ class Town:
 
     def building(self, x0, y0, x1, y1, ext, inner, floor, floors=1, height=None,
                  upper_floor=None, ceil="ceiling", doors=(), windows=None,
-                 roof="flat", roof_mat="roof_snow", trim="trim_white", holes=()):
+                 roof="flat", roof_mat="roof_green", trim="trim_white", holes=()):
         """Коробка здания: стены, проёмы, окна, перекрытия, крыша, двери.
 
         doors: dict(side='n'|'s'|'e'|'w', at=центр, kind='door'|'open'|'gate',
@@ -446,18 +449,26 @@ class Town:
         self.box(x - 3, y - 3, 14, x + 3, y + 3, 168, "metal_dark")
         self.box(x - 12, y - 12, 168, x + 12, y + 12, 182, "metal_dark",
                  bottom="lamp_glow", north="lamp_glow", south="lamp_glow")
-        self.box(x - 15, y - 15, 182, x + 15, y + 15, 187, "roof_snow")
+        self.box(x - 15, y - 15, 182, x + 15, y + 15, 187, "metal")
         self.light(x, y, 158, (255, 186, 116), 340)
 
     def spruce(self, x, y, scale=1.0):
+        """Летнее лиственное дерево: ствол и округлые ярусы кроны."""
         def s(v):
             return round(v * scale)
 
-        self.box(x - s(7), y - s(7), 0, x + s(7), y + s(7), s(34), "bark")
-        z = s(26)
-        for half, height in ((58, 92), (46, 82), (33, 74)):
-            self.pyr(x, y, z, s(half), z + s(height), "spruce")
-            z += s(height * 0.44)
+        self.box(x - s(7), y - s(7), 0, x + s(7), y + s(7), s(64), "bark")
+        self.box(x - s(20), y - s(4), s(30), x + s(20), y + s(4), s(38), "bark")
+        for half, z0, height, dx, dy in ((72, 44, 62, 0, 0), (58, 84, 56, 16, -10),
+                                          (40, 124, 50, -10, 10)):
+            self.pyr(x + s(dx), y + s(dy), s(z0), s(half), s(z0 + height), "leaves")
+
+    def bush(self, x, y, scale=1.0, mat="leaves"):
+        def s(v):
+            return round(v * scale)
+
+        self.pyr(x, y, 0, s(26), s(38), mat)
+        self.pyr(x + s(14), y + s(8), 0, s(18), s(28), mat)
 
     def bench(self, x, y, yaw):
         self.prop("props_c17/bench01a", x, y, 0, yaw)
@@ -604,6 +615,34 @@ class Town:
             self.lamp(x, y, FLOOR + 136, 190)
         self.poster("e", x0 + T, 1380, 80, "ОБЪЯВЛЕНИЕ",
                     ["Приём граждан", "пн-пт с 9 до 18", "кабинет мэра - 2 этаж"])
+        # зал суда (юго-западная часть первого этажа)
+        self.iwall("y", -160, y0 + T, 1192, FLOOR, 136, "wall_warm", doors=[
+            (1000, dict(nonownable=True, title="Зал суда"))])
+        self.box(-420, 880, FLOOR, -180, 920, FLOOR + 42, "wood_dark")
+        self.box(-424, 876, FLOOR + 42, -176, 924, FLOOR + 48, "wood_floor")
+        for cx in (-360, -300, -240):
+            self.prop("props_c17/chair_office01a", cx, 852, FLOOR, 0)
+        self.box(-176, 930, FLOOR, -170, 970, FLOOR + 38, "wood_floor")
+        self.box(-176, 1030, FLOOR, -170, 1180, FLOOR + 38, "wood_floor")
+        self.sign("e", -158, 1000, 126, "ЗАЛ СУДА", width=128, tex=(256, 64),
+                  bg=(70, 44, 30))
+        self.sign("s", -300, y0 + T, 122, "СУД", width=96, tex=(256, 64),
+                  bg=(70, 44, 30))
+        for x, y in ((-300, 960), (-340, 940)):
+            self.spawn("mayor", x, y)
+        # редакция газеты (юго-восточная часть первого этажа)
+        self.iwall("y", 190, y0 + T, 1036, FLOOR, 136, "wall_blue", doors=[
+            (940, dict(nonownable=True, title="Редакция газеты"))])
+        self.desk(300, 960, FLOOR)
+        self.prop("props_c17/chair_office01a", 300, 920, FLOOR, 0)
+        self.desk(380, 900, FLOOR)
+        self.prop("props_c17/chair_office01a", 380, 940, FLOOR, 180)
+        self.bookcase(426, 860, 440, 1020, "w")
+        self.sign("e", 192, 940, 126, "РЕДАКЦИЯ", width=128, tex=(256, 64),
+                  bg=(40, 80, 52))
+        self.sign("s", 300, y0, 132, "РЕДАКЦИЯ «НОРДГРАДСКИЙ ВЕСТНИК»",
+                  width=288, tex=(512, 64), bg=(40, 80, 52))
+        self.spawn("citizen", 300, 900)
 
         # второй этаж: кабинет мэра и зал заседаний
         self.iwall("x", 1192, x0 + T, 336, up, 136, "wall_warm", doors=[
@@ -647,7 +686,7 @@ class Town:
             self.box(x - 10, y0 - 20, 0, x + 10, y0, 16, "stone")
             self.box(x - 6, y0 - 16, 16, x + 6, y0 - 4, up + 8, "trim_white")
         self.box(-180, y0 - 28, up + 8, 180, y0, up + 20, "trim_white",
-                 top="roof_snow")
+                 top="roof_red")
 
         # часовая башня и флаг
         base = top + 12
@@ -718,20 +757,10 @@ class Town:
         x0, y0, x1, y1 = -2048, -384, -1152, 96
         top = self.building(
             x0, y0, x1, y1, "brick_red", "concrete", "concrete_floor", height=184,
-            doors=[dict(side="e", at=-256, width=184, h=150, kind="gate"),
-                   dict(side="e", at=-32, width=184, h=150, kind="gate"),
-                   dict(side="s", at=-1900, group=G_RESCUE, title="Вход МЧС")],
+            doors=[dict(side="s", at=-1900, group=G_RESCUE, title="Вход МЧС")],
             windows={"s": [-1700, -1500, -1300], "n": [-1960, -1760, -1560, -1360],
-                     "w": [-256, -32]})
-        for c in (-256, -32):
-            gate = [self.solid(x1 - 6, c - 92, FLOOR, x1 - 2, c + 92, FLOOR + 150,
-                               "metal_red")]
-            for k in range(1, 5):
-                z = FLOOR + 30 * k
-                gate.append(self.solid(x1 - 2, c - 92, z, x1 - 1, c + 92, z + 3,
-                                       "metal_dark"))
-            self.brush_door(gate, "-90 0 0", title="Гараж МЧС", group=G_RESCUE, lip=10)
-        self.sign("e", x1, -144, 176, "МЧС · ПОЖАРНО-СПАСАТЕЛЬНАЯ ЧАСТЬ", width=416,
+                     "w": [-256, -32], "e": [-320, -160, 0]})
+        self.sign("e", x1, -144, 176, "МЧС · СПАСАТЕЛЬНАЯ СЛУЖБА", width=320,
                   tex=(512, 64), bg=(150, 34, 30))
         zc = FLOOR + 184
         self.iwall("y", -1800, y0 + T, y1 - T, FLOOR, 184, "concrete", doors=[
@@ -740,8 +769,13 @@ class Town:
             self.prop("props_c17/lockers001a", -2016, y, FLOOR, 0)
         self.prop("props_c17/furnituretable002a", -1920, 20, FLOOR, 0)
         self.prop("props_c17/furniturechair001a", -1920, 62, FLOOR, 270)
-        self.vehicle(-1520, -256, "x", "metal_red", "firetruck")
-        self.vehicle(-1520, -32, "x", "metal_red", "rescue")
+        # зал оборудования: стеллажи, ящики, баллоны (без техники)
+        self.shelf(-1400, 40, -1180, 64, goods=("metal_red", "crate", "metal"))
+        for x, y in ((-1620, -120), (-1500, -120)):
+            self.box(x, y, FLOOR, x + 56, y + 56, FLOOR + 56, "crate")
+            self.box(x + 8, y + 8, FLOOR + 56, x + 48, y + 48, FLOOR + 92, "metal_red")
+        self.prop("props_borealis/bluebarrel001", -1300, -180, FLOOR, 0)
+        self.prop("props_borealis/bluebarrel001", -1352, -180, FLOOR, 0)
         for x, y in ((-1920, -240), (-1920, -20), (-1600, -144), (-1350, -144),
                      (-1600, 40)):
             self.lamp(x, y, zc, 170, (255, 236, 210))
@@ -858,7 +892,7 @@ class Town:
         x0, y0, x1, y1 = -528, -1280, -48, -832
         self.building(
             x0, y0, x1, y1, "wood_red", "wall_warm", "wood_floor", height=144,
-            doors=[dict(side="n", at=-160, title="Кафе «Полярная ночь»")],
+            doors=[dict(side="n", at=-160, title="Кафе «Летний сад»")],
             windows={"n": [-440, -304], "w": [-1200, -1056, -928], "e": [-1056]})
         zc = FLOOR + 144
         self.counter(-456, -1192, -288, -1164, height=42)
@@ -877,8 +911,8 @@ class Town:
             self.lamp(x, y, zc, 130, (255, 196, 130), 14)
         for x, y in ((-240, -1080), (-280, -1040)):
             self.spawn("cafe", x, y)
-        self.sign("n", -288, y1, 130, "КАФЕ «ПОЛЯРНАЯ НОЧЬ»", width=240,
-                  tex=(512, 64), bg=(44, 24, 52), fg=(250, 214, 150))
+        self.sign("n", -288, y1, 130, "КАФЕ «ЛЕТНИЙ САД»", width=240,
+                  tex=(512, 64), bg=(40, 80, 52), fg=(250, 230, 170))
         for a in (-440, -304):
             base = [(a - 40, y1, 116), (a - 40, y1 + 34, 104), (a - 40, y1 + 34, 108),
                     (a - 40, y1, 120)]
@@ -889,7 +923,7 @@ class Town:
         x0, y0, x1, y1 = 48, -1216, 528, -832
         self.building(
             x0, y0, x1, y1, "brick_yellow", "wall_blue", "tile_floor", height=144,
-            doors=[dict(side="n", at=420, title="Магазин «Продукты»")],
+            doors=[dict(side="n", at=420, title="Книжный магазин")],
             windows={"n": [128, 232, 328], "e": [-960], "w": [-960]})
         zc = FLOOR + 144
         self.counter(396, -1100, 420, -960, height=40, body="trim_white",
@@ -901,13 +935,18 @@ class Town:
                                                   "gold"))
         self.shelf(96, -1208, 320, -1190, goods=("bulb_red", "bulb_green",
                                                  "bulb_yellow", "bulb_blue"))
-        self.prop("props_c17/furniturefridge001a", 500, -1180, FLOOR, 180)
+        self.bookcase(x0 + T, -1050, x0 + T + 14, -900, "e")
+        self.desk(462, -1120, FLOOR)
+        self.prop("props_c17/chair_office01a", 462, -1156, FLOOR, 0)
+        self.prop("props_c17/furnituretable002a", 300, -1030, FLOOR, 0)
+        self.prop("props_c17/furniturechair001a", 258, -1030, FLOOR, 90)
+        self.prop("props_c17/furniturechair001a", 342, -1030, FLOOR, 270)
         for x, y in ((180, -1030), (380, -940), (380, -1150)):
             self.lamp(x, y, zc, 150, (232, 240, 255))
         for x, y in ((470, -1070), (460, -990)):
             self.spawn("shop", x, y)
-        self.sign("n", 232, y1, 130, "ПРОДУКТЫ 24", width=224, tex=(512, 64),
-                  bg=(22, 96, 70))
+        self.sign("n", 232, y1, 130, "КНИЖНЫЙ МАГАЗИН", width=224, tex=(512, 64),
+                  bg=(70, 44, 30))
         base = [(84, y1, 116), (84, y1 + 30, 105), (84, y1 + 30, 109),
                 (84, y1, 120)]
         self.prism(base, (290, 0, 0), "awning_blue")
@@ -964,7 +1003,7 @@ class Town:
                   width=96, tex=(256, 64))
         self.light(door_x, y1 + 36, 130, (255, 200, 130), 70)
         self.box(door_x - 36, y1, 116, door_x + 36, y1 + 40, 122, "metal_dark",
-                 top="roof_snow")
+                 top="roof_red")
 
     def house(self, x0, y0, x1, y1, ext, number):
         cx = (x0 + x1) // 2
@@ -977,7 +1016,7 @@ class Town:
         self.box(x0 + 40, cy - 70, top + 20, x0 + 72, cy - 38, top + 112,
                  "brick_red", top="metal_dark")
         self.box(x0 + 36, cy - 74, top + 112, x0 + 76, cy - 34, top + 118,
-                 "roof_snow")
+                 "metal_dark")
         self.prop("props_c17/furniturebed001a", x0 + 56, y0 + 56, FLOOR, 0)
         self.prop("props_c17/furnituretable002a", cx + 30, cy - 20, FLOOR, 0)
         self.prop("props_c17/furniturechair001a", cx - 14, cy - 20, FLOOR, 0)
@@ -1018,88 +1057,112 @@ class Town:
             self.box(x - 14, y - 14, zc - 72, x + 14, y + 14, zc - 60, "metal_green",
                      bottom="lamp_glow")
             self.light(x, y, zc - 92, (255, 206, 140), 170)
+        # помещение электрика в западной части склада
+        self.iwall("y", -320, y0 + T, y1 - T, FLOOR, 176, "concrete", doors=[
+            (-1712, dict(nonownable=True, title="Электрощитовая"))])
+        for py in (-1860, -1780, -1700):
+            self.box(x0 + T + 2, py - 26, FLOOR + 40, x0 + T + 16, py + 26,
+                     FLOOR + 116, "metal_dark")
+            self.box(x0 + T + 16, py - 18, FLOOR + 84, x0 + T + 20, py - 6,
+                     FLOOR + 96, "bulb_yellow")
+            self.box(x0 + T + 16, py + 2, FLOOR + 84, x0 + T + 20, py + 14,
+                     FLOOR + 96, "bulb_red")
+            self.box(x0 + T + 16, py - 4, FLOOR + 58, x0 + T + 20, py + 4,
+                     FLOOR + 70, "bulb_green")
+        self.box(x0 + T + 4, y0 + 60, FLOOR + 150, x1 - T - 4, y0 + 72,
+                 FLOOR + 162, "metal_dark")
+        self.sign("e", -316, -1712, 130, "ЩИТОВАЯ", width=128, tex=(256, 64),
+                  bg=(58, 66, 44))
         for x, y in ((-100, -1660), (0, -1660), (-200, -1760), (80, -1780)):
             self.spawn("criminal", x, y)
         self.sign("n", -40, y1, 164, "СКЛАД № 7", width=192, tex=(512, 128),
                   bg=(44, 52, 48))
 
-    def garages(self):
+    def farm(self):
+        """Фермерский участок на месте бывших гаражей: теплица, грядки, сарай."""
         x0, y0, x1, y1 = -2048, -1888, -1024, -1632
-        doors = []
-        for k in range(4):
-            doors.append(dict(side="n", at=x0 + 128 + 256 * k, width=192, h=112,
-                              kind="gate"))
-        self.building(x0, y0, x1, y1, "brick_dark", "concrete", "concrete_floor",
-                      height=128, doors=doors)
-        for k in range(4):
-            c = x0 + 128 + 256 * k
-            if k:
-                self.box(x0 + 256 * k - 4, y0 + T, FLOOR, x0 + 256 * k + 4, y1 - T,
-                         FLOOR + 128, "concrete")
-            gate = [self.solid(c - 96, y1 - 6, FLOOR, c + 96, y1 - 2, FLOOR + 112,
-                               "metal")]
-            for i in range(1, 4):
-                z = FLOOR + 28 * i
-                gate.append(self.solid(c - 96, y1 - 2, z, c + 96, y1 - 1, z + 3,
-                                       "metal_dark"))
-            self.brush_door(gate, "-90 0 0", title="Гараж № %d" % (k + 1), lip=8)
-            self.sign("n", c, y1, 122, "ГАРАЖ %d" % (k + 1), width=72, tex=(256, 64))
-            self.lamp(c, -1760, FLOOR + 128, 110, (255, 214, 160), 14)
-        self.prop("props_vehicles/car001a_hatchback", x0 + 128, -1760, FLOOR, 90)
-        self.prop("props_vehicles/car004a", x0 + 640, -1760, FLOOR, 90)
-        self.shelf(x0 + 280, -1876, x0 + 470, -1852, goods=("metal", "metal_red",
-                                                             "crate"))
-        self.prop("props_junk/wood_crate001a", x0 + 940, -1850, FLOOR, 0)
 
-    # ============================================================ транспорт
+        def fence(a0, a1, fixed, axis, gap=None):
+            for a in range(int(a0), int(a1) + 1, 128):
+                if gap and gap[0] - 48 <= a <= gap[1] + 48:
+                    continue
+                if axis == "x":
+                    self.box(a - 3, fixed - 3, 0, a + 3, fixed + 3, 44, "wood_dark")
+                else:
+                    self.box(fixed - 3, a - 3, 0, fixed + 3, a + 3, 44, "wood_dark")
+            segs = [(a0, a1)]
+            if gap:
+                segs = [(a0, gap[0]), (gap[1], a1)]
+            for lo, hi in segs:
+                for z in (16, 32):
+                    if axis == "x":
+                        self.box(lo, fixed - 2, z, hi, fixed + 2, z + 5, "wood_floor")
+                    else:
+                        self.box(fixed - 2, lo, z, fixed + 2, hi, z + 5, "wood_floor")
 
-    def vehicle(self, x, y, axis, body, kind):
-        """Машина из брашей: (x, y) - центр, axis - вдоль какой оси, нос в +."""
-        def b(l0, w0, z0, l1, w1, z1, mat):
-            if axis == "x":
-                self.box(x + l0, y + w0, z0, x + l1, y + w1, z1, mat)
-            else:
-                self.box(x + w0, y + l0, z0, x + w1, y + l1, z1, mat)
+        fence(x0, x1, y0, "x")
+        fence(x0, x1, y1, "x", gap=(-1600, -1504))
+        fence(y0, y1, x0, "y")
+        fence(y0, y1, x1, "y")
+        # грядки
+        for bx in (-1700, -1480, -1260):
+            self.box(bx, -1824, 0, bx + 150, -1776, 12, "soil", top="leaves")
+        for bx in (-1590, -1370, -1150):
+            self.box(bx, -1714, 0, bx + 150, -1666, 12, "soil", top="flowers")
+        # теплица (западная часть участка)
+        gx0, gy0, gx1, gy1 = -2000, -1864, -1744, -1720
+        for px, py in ((gx0, gy0), (gx1, gy0), (gx0, gy1), (gx1, gy1),
+                       ((gx0 + gx1) // 2, gy0), ((gx0 + gx1) // 2, gy1)):
+            self.box(px - 3, py - 3, 0, px + 3, py + 3, 108, "metal_dark")
+        self.box(gx0, gy0, 12, gx1, gy0 + 4, 108, "glass")
+        self.box(gx0, gy1 - 4, 12, gx1, gy1, 108, "glass")
+        self.box(gx0, gy0, 12, gx0 + 4, gy1, 108, "glass")
+        self.box(gx1 - 4, gy0, 12, gx1, gy1, 108, "glass")
+        gm = (gx0 + gx1) // 2
+        for xa, xb in ((gx0, gm), (gm, gx1)):
+            base = [(xa, gy0 - 4, 108), (xb, gy0 - 4, 108), (xb, gy0 - 4, 114),
+                    (xa, gy0 - 4, 114)] if xa == gx0 else \
+                [(xa, gy0 - 4, 114), (xb, gy0 - 4, 114), (xb, gy0 - 4, 108),
+                 (xa, gy0 - 4, 108)]
+            self.prism(base, (0, gy1 - gy0 + 8, 0), "glass", caps="metal_dark")
+        self.box(gx0 + 20, gy0 + 24, 0, gx1 - 20, gy0 + 64, 12, "soil", top="leaves")
+        self.box(gx0 + 20, gy1 - 64, 0, gx1 - 20, gy1 - 24, 12, "soil", top="flowers")
+        # сарай (восточная часть)
+        self.building(-1408, -1872, -1152, -1720, "wood_logs", "wall_warm",
+                      "wood_floor", height=128, roof="gable", roof_mat="roof_red",
+                      doors=[dict(side="n", at=-1280, title="Сарай", nonownable=True)],
+                      windows={"n": [-1360]})
+        self.shelf(-1392, -1864, -1180, -1842, goods=("crate", "metal", "wood_floor"))
+        self.prop("props_borealis/bluebarrel001", -1200, -1800, FLOOR, 0)
+        self.prop("props_junk/wood_crate001a", -1330, -1780, FLOOR, 15)
+        for x, y in ((-1552, -1590), (-1600, -1760)):
+            self.spawn("citizen", x, y)
+        self.sign_post(-1552, -1592, "ФЕРМА", "s")
+        self.bush(-1980, -1660, 1.1)
+        self.bush(-1080, -1800, 1.1)
 
-        length = 232 if kind == "firetruck" else 176
-        half = length // 2
-        w = 46 if kind == "firetruck" else 40
-        b(-half, -w, 20, half, w, 40, "metal_dark")
-        cab = half - (64 if kind == "firetruck" else 58)
-        b(cab, -w, 40, half - 4, w, 58, body)
-        b(cab, -w + 2, 58, half - 12, w - 2, 84, "metal_dark")
-        b(cab, -w, 84, half - 16, w, 94, body)
-        b(-half + 4, -w, 40, cab - 4, w, 96 if kind != "police" else 62, body)
-        if kind in ("firetruck", "rescue", "ambulance"):
-            stripe = "trim_white" if body != "trim_white" else "metal_red"
-            b(-half + 3, -w - 1, 58, cab - 3, w + 1, 66, stripe)
-        if kind == "firetruck":
-            for wl in (-30, 30):
-                b(-half + 12, wl - 3, 100, cab - 8, wl + 3, 106, "metal")
-            for l in range(-half + 16, cab - 12, 20):
-                b(l, -27, 101, l + 4, 27, 104, "metal")
-            b(-half + 20, -30, 96, -half + 28, 30, 100, "metal_dark")
-        b(cab + 8, -22, 94, cab + 22, -2, 102, "bulb_blue")
-        b(cab + 8, 2, 94, cab + 22, 22, 102,
-          "bulb_red" if kind in ("police", "firetruck") else "bulb_blue")
-        b(half - 4, -w + 6, 42, half - 2, -w + 18, 52, "panel_glow")
-        b(half - 4, w - 18, 42, half - 2, w - 6, 52, "panel_glow")
-        for l in (-half + 36, half - 38):
-            for side in (-w - 6, w - 6):
-                pts = []
-                for k in range(8):
-                    a = math.radians(22.5 + 45 * k)
-                    u = l + 21 * math.cos(a)
-                    z = 20 + 21 * math.sin(a)
-                    pts.append((x + u, y + side, z) if axis == "x"
-                               else (x + side, y + u, z))
-                offset = (0, 12, 0) if axis == "x" else (12, 0, 0)
-                self.prism(pts, offset, "metal_dark", caps="metal")
+    def utility(self):
+        """Коммунальный сарай и помещение электрика у склада."""
+        x0, y0, x1, y1 = 352, -1888, 544, -1696
+        self.building(
+            x0, y0, x1, y1, "metal_green", "concrete", "concrete_floor", height=128,
+            doors=[dict(side="n", at=448, title="Коммунальный участок",
+                        nonownable=True)],
+            windows={"n": [392, 504], "e": [-1792]})
+        self.shelf(x0 + T + 8, y0 + T + 8, x1 - T - 8, y0 + T + 30,
+                   goods=("metal", "crate", "metal_red"))
+        for x, y in ((420, -1820), (472, -1820)):
+            self.box(x, y, FLOOR, x + 48, y + 48, FLOOR + 48, "crate")
+        self.prop("props_borealis/bluebarrel001", 390, -1740, FLOOR, 0)
+        self.prop("props_junk/wood_pallet001a", 480, -1740, FLOOR, 20)
+        self.lamp(448, -1792, FLOOR + 120, 140, (255, 230, 190), 14)
+        self.sign("n", 448, y1, 118, "КОММУНАЛЬНЫЙ УЧАСТОК", width=192,
+                  tex=(512, 64), bg=(58, 66, 44))
 
     # ============================================================ площадки
 
     def square(self):
-        self.ny_tree(0, 64)
+        self.fountain(0, 64)
         # монумент основателям города
         self.box(-56, -344, 0, 56, -232, 12, "stone")
         self.box(-40, -328, 12, 40, -248, 56, "stone")
@@ -1118,7 +1181,7 @@ class Town:
             self.streetlamp(x, y)
         for x, y in ((-470, -250), (470, -250), (-470, 270), (470, 270)):
             self.spruce(x, y, 0.8)
-            self.box(x - 36, y - 36, 0, x + 36, y + 36, 6, "stone", top="snow")
+            self.box(x - 36, y - 36, 0, x + 36, y + 36, 10, "soil", top="flowers")
         for x, y in ((-168, -392), (168, -392)):
             self.prop("props_junk/trashbin01a", x, y, 0, 0)
         self.kiosk(-440, -340)
@@ -1130,45 +1193,25 @@ class Town:
                             angles="0 90 0")
             self.spawn("citizen", x, y, 8)
 
-    def ny_tree(self, x, y):
-        self.box(x - 20, y - 20, 0, x + 20, y + 20, 56, "bark")
-        tiers = ((176, 40, 200), (140, 124, 176), (108, 204, 156), (76, 278, 132))
-        for half, z, height in tiers:
-            self.pyr(x, y, z, half, z + height, "spruce")
-        self.box(x - 10, y - 10, 402, x + 10, y + 10, 424, "bulb_yellow")
-        self.box(x - 2, y - 22, 411, x + 2, y + 22, 415, "bulb_yellow")
-        self.box(x - 22, y - 2, 411, x + 22, y + 2, 415, "bulb_yellow")
-        colors = ("bulb_red", "bulb_yellow", "bulb_blue", "bulb_green")
-        index = 0
-        for t, (half, z, height) in enumerate(tiers):
-            for frac, count in ((0.08, 16 - 2 * t), (0.34, 10 - t)):
-                h = half * (1 - frac)
-                for k in range(count):
-                    a = 2 * math.pi * (k + 0.5 * (t % 2)) / count
-                    r = h / max(abs(math.cos(a)), abs(math.sin(a)))
-                    px = round(x + math.cos(a) * r)
-                    py = round(y + math.sin(a) * r)
-                    pz = round(z + height * frac)
-                    if t < 3 and pz > tiers[t + 1][1]:
-                        inner = tiers[t + 1][0] * (1 - (pz - tiers[t + 1][1]) /
-                                                   tiers[t + 1][2])
-                        if h < inner:
-                            continue
-                    self.box(px - 5, py - 5, pz - 5, px + 5, py + 5, pz + 5,
-                             colors[index % 4])
-                    index += 1
-        # подарки и гирлянда света
-        for dx, dy, s, mat in ((-70, -40, 28, "carpet_red"), (-40, 70, 22,
-                               "awning_blue"), (66, 30, 32, "awning_green"),
-                               (50, -74, 20, "carpet_blue")):
-            self.box(x + dx - s / 2, y + dy - s / 2, 0, x + dx + s / 2,
-                     y + dy + s / 2, s, mat)
-            self.box(x + dx - 2, y + dy - s / 2 - 1, 0, x + dx + 2,
-                     y + dy + s / 2 + 1, s + 1, "bulb_yellow")
-        for dx, dy, col in ((-240, 0, (255, 80, 70)), (240, 0, (80, 255, 130)),
-                            (0, -240, (255, 200, 80)), (0, 240, (90, 140, 255))):
-            self.light(x + dx, y + dy, 130, col, 70)
-        self.light(x, y - 130, 440, (255, 220, 120), 120)
+    def fountain(self, x, y):
+        """Восьмигранный фонтан: каменный бортик, вода, центральная чаша."""
+        pts = []
+        for k in range(8):
+            a = math.radians(22.5 + 45 * k)
+            pts.append((math.cos(a), math.sin(a)))
+        for k in range(8):
+            (c0, s0), (c1, s1) = pts[k], pts[(k + 1) % 8]
+            base = [(x + c0 * 104, y + s0 * 104, 0), (x + c1 * 104, y + s1 * 104, 0),
+                    (x + c1 * 88, y + s1 * 88, 0), (x + c0 * 88, y + s0 * 88, 0)]
+            base = [(round(p[0], 2), round(p[1], 2), p[2]) for p in base]
+            self.prism(base, (0, 0, 30), "stone")
+        water = [(round(x + c * 89, 2), round(y + s * 89, 2), 0) for c, s in pts]
+        self.prism(water, (0, 0, 14), "water")
+        self.box(x - 10, y - 10, 14, x + 10, y + 10, 84, "stone")
+        self.box(x - 36, y - 36, 84, x + 36, y + 36, 96, "stone", top="water")
+        self.pyr(x, y, 96, 15, 128, "water")
+        self.box(x - 4, y - 4, 84, x + 4, y + 4, 150, "metal")
+        self.pyr(x, y, 150, 10, 176, "water")
 
     def kiosk(self, x, y):
         self.box(x - 56, y - 44, 0, x + 56, y + 44, FLOOR, "wood_dark")
@@ -1177,7 +1220,7 @@ class Town:
         self.box(x + 48, y - 36, FLOOR, x + 56, y + 8, 116, "wood_blue")
         self.counter(x - 48, y + 28, x + 48, y + 44, height=40, body="wood_blue")
         self.box(x - 68, y - 52, 116, x + 68, y + 60, 126, "trim_white",
-                 top="roof_snow")
+                 top="roof_red")
         self.sign("n", x, y + 60, 135, "КИОСК", width=72, tex=(256, 64), depth=2)
         self.lamp(x, y, 116, 90, (255, 214, 160), 10)
 
@@ -1186,7 +1229,7 @@ class Town:
             self.box(px, y - 4, 0, px + 8, y + 4, 120, "wood_dark")
         self.box(x - 104, y - 3, 32, x + 104, y + 3, 112, "wood_floor")
         self.box(x - 120, y - 10, 120, x + 120, y + 10, 128, "trim_white",
-                 top="roof_snow")
+                 top="roof_red")
         self.poster("n", x - 70, y + 3, 72, "ЗВОНИ 112",
                     ["/112 полиция ...", "/112 скорая ...", "/112 пожар ..."],
                     size=64, accent=(150, 34, 30))
@@ -1224,17 +1267,30 @@ class Town:
         self.prop("props_junk/wood_crate001a", 2260, 40, 0, 15)
         self.prop("props_junk/wood_crate002a", 2300, 70, 0, 0)
 
-    def rink(self):
+    def pond(self):
+        """Пруд с мостиком в западном парке."""
         x0, y0, x1, y1 = -2496, -320, -2112, 320
         for side in ((x0 - 8, y0 - 8, x1 + 8, y0), (x0 - 8, y1, x1 + 8, y1 + 8),
                      (x0 - 8, y0, x0, y1), (x1, y0, x1 + 8, -56),
                      (x1, 56, x1 + 8, y1)):
-            self.box(side[0], side[1], 0, side[2], side[3], 26, "wood_blue",
-                     top="trim_white")
-        self.sign_post(x1 + 60, 96, "КАТОК", "e")
+            self.box(side[0], side[1], 0, side[2], side[3], 30, "wood_floor")
+            self.box(side[0], side[1], 30, side[2], side[3], 36, "wood_dark")
+        for px in range(x0, x1 + 1, 96):
+            self.box(px - 4, y0 - 6, 0, px + 4, y0 + 2, 40, "wood_dark")
+            self.box(px - 4, y1 - 2, 0, px + 4, y1 + 6, 40, "wood_dark")
+        # мостик через пруд
+        self.box(x0 - 16, -26, 12, x1 + 16, 26, 22, "wood_floor")
+        for px in (x0 + 24, (x0 + x1) // 2, x1 - 24):
+            self.box(px - 5, -30, 0, px + 5, -24, 52, "wood_dark")
+            self.box(px - 5, 24, 0, px + 5, 30, 52, "wood_dark")
+        for py in (-30, 26):
+            self.box(x0 - 16, py, 46, x1 + 16, py + 4, 52, "wood_dark")
+        self.sign_post(x1 + 60, 96, "ПРУД", "e")
         for x, y in ((x1 + 40, -240), (x1 + 40, 240), (x0 + 40, y1 + 60)):
             self.streetlamp(x, y)
         self.bench(x1 + 56, -110, 180)
+        self.bush(x1 + 80, -180, 1.2)
+        self.bush(x1 + 80, 180, 1.2)
 
     def park(self):
         x, y = 0, 1720
@@ -1249,13 +1305,18 @@ class Town:
             base = [(round(p[0], 2), round(p[1], 2), p[2]) for p in base]
             self.prism(base, (0, 0, 30), "stone")
         water = [(round(x + c * 95, 2), round(y + s * 95, 2), 0) for c, s in pts]
-        self.prism(water, (0, 0, 16), "ice")
+        self.prism(water, (0, 0, 16), "water")
         self.box(x - 12, y - 12, 16, x + 12, y + 12, 80, "stone")
-        self.box(x - 34, y - 34, 80, x + 34, y + 34, 92, "stone", top="ice")
-        self.pyr(x, y, 92, 14, 132, "ice")
+        self.box(x - 34, y - 34, 80, x + 34, y + 34, 92, "stone", top="water")
+        self.pyr(x, y, 92, 14, 132, "water")
+        self.box(x - 4, y - 4, 92, x + 4, y + 4, 150, "metal")
+        self.pyr(x, y, 150, 10, 176, "water")
         self.light(x, y - 150, 120, (150, 200, 255), 90)
         for bx, yaw in ((-200, 0), (200, 180)):
             self.bench(bx, y, yaw)
+        for bx, by in ((-260, 1560), (260, 1560), (-260, 1880), (260, 1880)):
+            self.box(bx - 60, by - 18, 0, bx + 60, by + 18, 12, "soil",
+                     top="flowers")
         for sx in (-400, -300, 300, 400):
             self.spruce(sx, 1660, 1.0)
             self.spruce(sx + 40, 1810, 1.15)
@@ -1263,36 +1324,23 @@ class Town:
         self.streetlamp(150, 1584)
 
     def yards(self):
-        # полицейские машины и скорая
-        self.vehicle(-1640, 1700, "x", "wood_blue", "police")
-        self.vehicle(-1300, 1700, "x", "wood_blue", "police")
-        self.vehicle(1560, 1620, "x", "trim_white", "ambulance")
-        self.sign("s", 1560, 1800, 48, "СТОЯНКА СКОРОЙ", width=128, tex=(512, 128),
-                  depth=2)
-        self.box(1556, 1798, 0, 1564, 1806, 32, "metal_dark")
+        # тихие дворы: фонари, контейнеры, клумбы (без транспорта)
         for x, y in ((-1470, 1620), (1380, 1620), (-2200, 1100)):
             self.streetlamp(x, y)
         self.prop("props_junk/trashdumpster01a", -2150, 1400, 0, 0)
         self.prop("props_junk/trashdumpster01a", -2180, -900, 0, 90)
         self.prop("props_junk/trashdumpster01a", 700, -1700, 0, 0)
-        self.prop("props_vehicles/car002a", -2300, -1760, 0, 40)
-        self.prop("props_vehicles/car003a", 650, -1500, 0, 100)
-        self.prop("props_vehicles/car005a", 1700, 660, 0, 0)
-        self.prop("props_vehicles/car001a_hatchback", -700, -1150, 0, 90)
         for x, y in ((-900, -1760), (-820, -1700), (-860, -1620)):
             self.prop("props_borealis/bluebarrel001", x, y, 0, 0)
         for x, y in ((-930, -1800), (-780, -1800)):
             self.spawn("hobo", x, y, 8)
-        # автобусная остановка на западной улице
-        self.box(-572, -268, 0, -564, -124, 100, "wood_blue")
-        for py in (-268, -132):
-            self.box(-600, py, 0, -592, py + 8, 100, "metal_dark")
-        self.box(-612, -276, 100, -556, -116, 108, "metal_dark", top="roof_snow")
-        self.bench(-580, -196, 180)
-        self.sign("w", -572, -196, 86, "АВТОБУС · ПЛОЩАДЬ", width=128,
-                  tex=(512, 128), depth=2)
+        for x, y in ((-1700, -700), (-1200, -700), (1100, -700), (1600, -700),
+                     (-1700, 200), (1400, 200)):
+            self.box(x - 56, y - 20, 0, x + 56, y + 20, 14, "soil", top="flowers")
+            self.bush(x - 34, y, 0.9)
+            self.bush(x + 34, y, 0.9)
         self.sign_post(-560, 432, "ПР. СЕВЕРНЫЙ", "s")
-        self.sign_post(560, -432, "УЛ. ПОЛЯРНАЯ", "n")
+        self.sign_post(560, -432, "УЛ. ЛЕТНЯЯ", "n")
 
     def lamps(self):
         for x in (-2400, -1760, -1040, -560, 560, 1040, 1760, 2400):
@@ -1328,28 +1376,22 @@ class Town:
     def terrain(self):
         sx, sy = 2752, 2112
         full = (-sx - 64, -sy - 64, sx + 64, sy + 64)
-        self.ground_rects.insert(0, full + ("snow",))
-        # переулки (под улицами: асфальт перекрывает их на пересечениях)
+        self.ground_rects.insert(0, full + ("grass",))
+        # переулки (под улицами: плитка перекрывает их на пересечениях)
         for x in (-2304, -864, -224, 736, 1664):
-            self.ground(x, -1920, x + 128, 1920, "snow_path")
+            self.ground(x, -1920, x + 128, 1920, "gravel")
         for y in (-1536, -704, 96):
-            self.ground(-2368, y, 2368, y + 128, "snow_path")
+            self.ground(-2368, y, 2368, y + 128, "gravel")
 
         def street(x0, y0, x1, y1, axis):
-            # проезжая часть, тротуары по краям и прерывистая разметка по оси
-            self.ground(x0, y0, x1, y1, "asphalt")
+            # пешеходная улица: плитка, каменистые кромки; без дорожной разметки
+            self.ground(x0, y0, x1, y1, "paving")
             if axis == "x":
-                self.ground(x0, y0 - 56, x1, y0, "sidewalk")
-                self.ground(x0, y1, x1, y1 + 56, "sidewalk")
-                for x in range(int(x0) + 120, int(x1) - 100, 160):
-                    self.ground(x, (y0 + y1) / 2 - 4, x + 72, (y0 + y1) / 2 + 4,
-                                "roadline")
+                self.ground(x0, y0 - 56, x1, y0, "cobble")
+                self.ground(x0, y1, x1, y1 + 56, "cobble")
             else:
-                self.ground(x0 - 56, y0, x0, y1, "sidewalk")
-                self.ground(x1, y0, x1 + 56, y1, "sidewalk")
-                for y in range(int(y0) + 120, int(y1) - 100, 160):
-                    self.ground((x0 + x1) / 2 - 4, y, (x0 + x1) / 2 + 4, y + 72,
-                                "roadline")
+                self.ground(x0 - 56, y0, x0, y1, "cobble")
+                self.ground(x1, y0, x1 + 56, y1, "cobble")
 
         street(-2560, 448, 2560, 768, "x")
         street(-2560, -768, 2560, -448, "x")
@@ -1359,7 +1401,8 @@ class Town:
         self.ground(-64, 448, 64, 832, "cobble")
         self.ground(-1264, 768, -1136, 832, "cobble")
         self.ground(1152, 768, 1280, 832, "cobble")
-        self.ground(-2496, -320, -2112, 320, "ice")
+        self.ground(-2496, -320, -2112, 320, "water")
+        self.ground(-2048, -1888, -1024, -1632, "gravel")
         self.ground(-1152, -384, -896, 96, "concrete")
         self.ground(-2048, -1632, -1024, -1536, "concrete")
         self.ground(1760, -320, 2528, 320, "cobble")
@@ -1390,8 +1433,8 @@ class Town:
         for x0, y0, x1, y1 in ((-bx - 24, -by - 24, bx + 24, -by),
                                (-bx - 24, by, bx + 24, by + 24),
                                (-bx - 24, -by, -bx, by), (bx, -by, bx + 24, by)):
-            self.box(x0, y0, 0, x1, y1, 88, "stone", top="snow")
-            self.box(x0 - 2, y0 - 2, 88, x1 + 2, y1 + 2, 96, "snow")
+            self.box(x0, y0, 0, x1, y1, 88, "stone", top="concrete")
+            self.box(x0 - 2, y0 - 2, 88, x1 + 2, y1 + 2, 96, "concrete")
             self.box(x0, y0, 96, x1, y1, 1024, CLIP)
 
         # фонари вдоль улиц и вокруг площади
@@ -1407,19 +1450,16 @@ class Town:
             self.streetlamp(932, y)
 
     def environment(self):
-        self.vmf.entity("light_environment", origin="0 0 900", angles="0 215 0",
-                        pitch="-22", _light="255 186 150 160",
-                        _ambient="122 144 204 170")
+        # ясный летний день: высокое солнце, тёплый свет, лёгкая голубая дымка
+        self.vmf.entity("light_environment", origin="0 0 900", angles="-42 215 0",
+                        pitch="-42", _light="255 240 205 520",
+                        _ambient="140 175 200 380")
         self.vmf.entity("shadow_control", origin="64 0 900", angles="68 35 0",
-                        color="92 104 140", distance="90")
+                        color="110 125 150", distance="90")
         self.vmf.entity("env_fog_controller", origin="-64 0 900", fogenable="1",
-                        fogblend="0", fogcolor="132 148 178",
-                        fogcolor2="132 148 178", fogstart="900", fogend="7800",
-                        fogmaxdensity="0.62", farz="-1", spawnflags="1")
-        sx, sy = 2752, 2112
-        volume = self.solid(-sx + 16, -sy + 16, 2, sx - 16, sy - 16, 1000, TRIGGER)
-        self.vmf.entity("func_precipitation", [volume], preciptype="1",
-                        renderamt="55", rendercolor="255 255 255")
+                        fogblend="0", fogcolor="175 205 230",
+                        fogcolor2="175 205 230", fogstart="1600", fogend="9500",
+                        fogmaxdensity="0.28", farz="-1", spawnflags="1")
 
     def build(self):
         self.terrain()
@@ -1439,10 +1479,11 @@ class Town:
         self.house(1888, -1728, 2208, -1408, "wood_logs", 3)
         self.house(2240, -1728, 2528, -1408, "wood_blue", 4)
         self.warehouse()
-        self.garages()
+        self.utility()
+        self.farm()
         self.square()
         self.market()
-        self.rink()
+        self.pond()
         self.park()
         self.yards()
         self.lamps()
@@ -1456,7 +1497,7 @@ def lua_vector(p):
 
 def write_mapdata(town, path):
     out = ["-- Сгенерировано tools/mapgen/build.py. Не редактируйте вручную.",
-           "NordgradMapData = {", '    map = "rp_nordgrad",', "    jail = {"]
+           "NordgradMapData = {", '    map = "%s",' % MAP_NAME, "    jail = {"]
     for p in town.jail:
         out.append("        %s," % lua_vector(p))
     out.append("    },")
@@ -1486,7 +1527,10 @@ def main():
     materials = os.path.join(root, "map", "materials")
     used = [town.materials[name] for name in sorted(town.materials)]
     textures.write_materials(used, materials)
-    town.vmf.write(os.path.join(root, "map", "rp_nordgrad.vmf"))
+    town.vmf.write(os.path.join(root, "map", MAP_NAME + ".vmf"))
+    srcpath = os.path.join(root, "mapsrc", MAP_NAME, MAP_NAME + ".vmf")
+    os.makedirs(os.path.dirname(srcpath), exist_ok=True)
+    town.vmf.write(srcpath)
     write_mapdata(town, os.path.join(
         root, "garrysmod", "addons", "darkrpmodification", "lua", "darkrp_modules",
         "nordgrad_map", "sv_mapdata.lua"))

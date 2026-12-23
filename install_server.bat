@@ -8,10 +8,10 @@ rem Что делает:
 rem   1. Копирует аддоны darkrpmodification и nordgrad_content в <garrysmod>\addons\
 rem   2. Синхронизирует текстуры из map\materials\ в аддон nordgrad_content
 rem      (источник правды - map\materials, генерируется tools\mapgen\build.py)
-rem   3. Копирует карту rp_nordgrad.bsp в <garrysmod>\maps\
+rem   3. Копирует карту rp_nordgrad_summer.bsp в <garrysmod>\maps\
 rem
 rem Необязательно: если рядом лежит свежескомпилированная карта без физики
-rem (map\rp_nordgrad_lit.bsp), второй аргумент repatch добавит к ней физику
+rem (map\rp_nordgrad_summer_lit.bsp), второй аргумент repatch добавит к ней физику
 rem утилитой tools\physcollide.py (нужен python из PATH) и установит результат:
 rem   install_server.bat C:\path\to\garrysmod repatch
 setlocal EnableDelayedExpansion
@@ -48,26 +48,26 @@ if errorlevel 1 goto :fail
 xcopy /e /i /q "%ROOT%map\materials\skybox" "%DEST%\addons\nordgrad_content\materials\skybox" >nul
 if errorlevel 1 goto :fail
 
-set "BSP_SRC=%ROOT%map\rp_nordgrad.bsp"
+set "BSP_SRC=%ROOT%map\rp_nordgrad_summer.bsp"
 
-if /i "%~2"=="repatch" if exist "%ROOT%map\rp_nordgrad_lit.bsp" (
+if /i "%~2"=="repatch" if exist "%ROOT%map\rp_nordgrad_summer_lit.bsp" (
     echo ==^> Пересборка физики для свежескомпилированной карты
     where python >nul 2>&1
     if errorlevel 1 (
         echo Ошибка: нужен python в PATH для tools\physcollide.py
         exit /b 1
     )
-    python "%ROOT%tools\physcollide.py" "%ROOT%map\rp_nordgrad_lit.bsp" -m "%ROOT%map\materials" -o "%ROOT%map\rp_nordgrad.bsp"
+    python "%ROOT%tools\physcollide.py" "%ROOT%map\rp_nordgrad_summer_lit.bsp" -m "%ROOT%map\materials" -o "%ROOT%map\rp_nordgrad_summer.bsp"
     if errorlevel 1 goto :fail
 )
 
-echo ==^> Карта rp_nordgrad.bsp
-copy /y "%BSP_SRC%" "%DEST%\maps\rp_nordgrad.bsp" >nul
+echo ==^> Карта rp_nordgrad_summer.bsp
+copy /y "%BSP_SRC%" "%DEST%\maps\rp_nordgrad_summer.bsp" >nul
 if errorlevel 1 goto :fail
 
 echo.
 echo Готово. Запуск сервера, например:
-echo   srcds.exe -game garrysmod +map rp_nordgrad +gamemode darkrp +hostport 27015
+echo   srcds.exe -game garrysmod +map rp_nordgrad_summer +gamemode darkrp +hostport 27015
 echo Не забудьте: контент CS:S для оружия DarkRP и строку  gmod_language "ru"  в server.cfg
 exit /b 0
 

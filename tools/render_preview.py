@@ -26,8 +26,8 @@ import physcollide as pc  # noqa: E402
 import textures  # noqa: E402
 from vtf import read_vtf  # noqa: E402
 
-FOG_COLOR = np.array((132, 148, 178), np.float32)
-FOG_START, FOG_END, FOG_MAX = 900.0, 7800.0, 0.62
+FOG_COLOR = np.array((175, 205, 230), np.float32)
+FOG_START, FOG_END, FOG_MAX = 1600.0, 9500.0, 0.28
 SURF_SKY, SURF_TRANS, SURF_NODRAW = 0x6, 0x10, 0x80
 
 VIEWS = {
@@ -54,8 +54,8 @@ VIEWS = {
     "city_hall_2f": ((-420, 860, 234), 45, 8, 95),
     "hospital": ((900, 650, 110), 50, -2, 85),
     "warehouse": ((180, -1310, 125), 208, 8, 80),
-    "garages": ((-1536, -1450, 130), 270, 4, 85),
-    "rink": ((-2060, -420, 160), 120, 10, 85),
+    "farm": ((-1536, -1540, 210), 180, 20, 85),
+    "pond": ((-2060, -420, 160), 120, 10, 85),
     "houses": ((1840, -760, 150), -52, 6, 85),
     "flat": ((-1770, -860, 90), 215, 14, 95),
     "kiosk": ((-200, -560, 90), 148, -2, 85),

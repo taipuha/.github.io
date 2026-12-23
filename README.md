@@ -1,11 +1,16 @@
-# Nordgrad RP — DarkRP сервер и карта rp_nordgrad
+# Nordgrad RP — DarkRP сервер и карта rp_nordgrad_summer
 
 Русскоязычный проект ролевого сервера для Garry's Mod (gamemode DarkRP):
 
-- **Собственная зимняя карта `rp_nordgrad`** с процедурными текстурами:
-  мэрия, полиция с камерами и тюрьмой, больница, МЧС, банк, служба 112,
-  кафе, магазин, оружейный магазин, жилой дом с квартирами, частные дома,
-  гаражи, склад, парк, каток и рынок.
+- **Собственная летняя карта `rp_nordgrad_summer`** с процедурными текстурами:
+  центральная площадь с фонтаном и башней с часами, мэрия с залом суда и
+  редакцией газеты, полиция с камерами и тюрьмой, больница с садом, МЧС без
+  техники (зал оборудования), банк, служба 112 с пультом диспетчера,
+  кафе, книжный магазин, оружейный магазин, жилой дом с квартирами,
+  частные дома, склад с электрощитовой и коммунальный участок, фермерский
+  участок с теплицей и грядками, парк с прудом и мостиком, рынок и
+  старый жилой район с арками и дворами. Транспорта на карте нет —
+  все маршруты пешеходные.
 - **30 профессий** с категориями в меню F4 (граждане, мэрия, полиция,
   медики и спасатели, бизнес, криминал). Все стандартные профессии,
   оружие и предметы DarkRP отключены.
@@ -59,7 +64,7 @@ install_server.bat C:\path\to\garrysmod
 
 Скрипт копирует оба аддона в `<garrysmod>/addons/`, синхронизирует текстуры
 карты из `map/materials/` в аддон `nordgrad_content` и кладёт
-`rp_nordgrad.bsp` в `<garrysmod>/maps/`.
+`rp_nordgrad_summer.bsp` в `<garrysmod>/maps/`.
 
 ### Вручную
 
@@ -68,9 +73,9 @@ install_server.bat C:\path\to\garrysmod
    В аддоне `nordgrad_content` уже лежат текстуры карты
    (`materials/nordgrad/`, `materials/skybox/`); при пересборке карты
    обновляйте их из `map/materials/` скриптом выше или вручную.
-2. Скопируйте `map/rp_nordgrad.bsp` в папку `maps/` сервера.
+2. Скопируйте `map/rp_nordgrad_summer.bsp` в папку `maps/` сервера.
 3. Запуск:
-   `srcds_run -game garrysmod +map rp_nordgrad +gamemode darkrp`
+   `srcds_run -game garrysmod +map rp_nordgrad_summer +gamemode darkrp`
 4. В `server.cfg` (или строке запуска) добавьте:
    `gmod_language "ru"` — русский язык интерфейса DarkRP.
 5. Укажите SteamID64 владельца в
@@ -87,12 +92,15 @@ install_server.bat C:\path\to\garrysmod
 |---|---|
 | `garrysmod/addons/darkrpmodification/` | Конфиг DarkRP: профессии, F4-категории, оружие/предметы, наручники, дефибриллятор, 112, приветствие, привязка к карте |
 | `garrysmod/addons/nordgrad_content/` | Текстуры карты (VTF/VMT), которые получают клиенты |
-| `map/rp_nordgrad.vmf` | Исходник карты (генерируется, см. ниже) |
-| `map/rp_nordgrad.bsp` | Готовая скомпилированная карта |
+| `map/rp_nordgrad_summer.vmf` | Исходник карты (генерируется, см. ниже) |
+| `map/rp_nordgrad_summer.bsp` | Готовая скомпилированная карта |
 | `map/materials/` | Текстуры карты (генерируются) |
 | `tools/mapgen/` | Генератор карты и текстур (`build.py`) |
 | `tools/physcollide.py` | Добавление физики (lump 29) в BSP без vbsp |
 | `tools/render_preview.py` | Программный рендер BSP для проверки без игры |
+| `mapsrc/rp_nordgrad_summer/` | Исходники карты: VMF, планировка районов, список пропов (`props.md`) |
+| `artwork/` | Превью для Workshop (512x512) и баннер 1920x1080 |
+| `tools/sdk_patch_vbsp_textures.py` | Патч VBSP из Source SDK 2013: флаги sky/trigger без MaterialSystem |
 | `install_server.sh` / `.bat` | Установка на сервер |
 
 > Файл `index.html` в корне — страница другого проекта и к Nordgrad RP
@@ -106,7 +114,7 @@ install_server.bat C:\path\to\garrysmod
 python3 tools/mapgen/build.py
 ```
 
-Это обновит `map/rp_nordgrad.vmf`, текстуры в `map/materials/` и данные
+Это обновит `map/rp_nordgrad_summer.vmf`, текстуры в `map/materials/` и данные
 карты для Lua (`.../nordgrad_map/sv_mapdata.lua`: пропы интерьера, тюрьма,
 точки возрождения профессий, позиция пульта 112).
 
@@ -114,9 +122,9 @@ python3 tools/mapgen/build.py
 SDK Garry's Mod):
 
 ```
-vbsp -game <папка garrysmod> rp_nordgrad
-vvis -game <папка garrysmod> rp_nordgrad
-vrad -final -bounce 8 -game <папка garrysmod> rp_nordgrad
+vbsp -game <папка garrysmod> rp_nordgrad_summer
+vvis -game <папка garrysmod> rp_nordgrad_summer
+vrad -final -bounce 8 -game <папка garrysmod> rp_nordgrad_summer
 ```
 
 Текстуры при этом должны лежать в `garrysmod/materials/nordgrad/` —
@@ -124,9 +132,14 @@ vrad -final -bounce 8 -game <папка garrysmod> rp_nordgrad
 
 ### Предупреждения про готовый BSP в репозитории
 
-- Файл `map/rp_nordgrad.bsp` собран самостоятельно собранными и
+- Файл `map/rp_nordgrad_summer.bsp` собран самостоятельно собранными и
   пропатченными инструментами компиляции (в репозитории их нет). Карта
-  компилируется без утечек; освещение рассчитано `vrad -bounce 8`.
+  компилируется без утечек; освещение рассчитано `vrad` (солнце +
+  небо-эмбиент + фоновые огни). Один из патчей — в
+  `tools/sdk_patch_vbsp_textures.py`: штатный механизм `%compileSky`
+  в стендовой сборке VBSP не читал переменные материала, из-за чего
+  грани неба не получали флаг SURF_SKY и солнце не печлось вовсе;
+  патч проставляет флаги sky/hint/skip/clip/trigger по имени материала.
 - **Физика в этом BSP добавлена отдельной утилитой**
   (`tools/physcollide.py`), а не штатным VBSP: она приближённая
   (нет инерции/масс настоящей VBSP-физики, свойств воды и т. п.) и
@@ -141,7 +154,7 @@ vrad -final -bounce 8 -game <папка garrysmod> rp_nordgrad
 ## Проверка без игры
 
 ```bash
-python3 tools/render_preview.py map/rp_nordgrad.bsp -m map/materials -o preview mayor garages square
+python3 tools/render_preview.py map/rp_nordgrad_summer.bsp -m map/materials -o preview square pond farm park
 ```
 
 Lua проверяется синтаксически любым LuaJIT/стандартным Lua (файлы написаны

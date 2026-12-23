@@ -1,4 +1,4 @@
-"""Процедурные текстуры карты rp_nordgrad.
+"""Процедурные текстуры карты rp_nordgrad_summer (летний город).
 
 Все изображения нарисованы этим кодом (шум, линии, текст шрифтом DejaVu);
 чужие картинки и текстуры не используются. Результат - пары VTF + VMT.
@@ -133,6 +133,103 @@ def roadline(name, base=(198, 184, 122), size=256):
     img = shade(img, fbm(rng, size, size, 10, 3), 12)
     wear = fbm(rng, size, size, 14, 4)
     img = img - np.clip(wear - 0.45, 0, 1)[..., None] * np.array((120, 116, 104))
+    return img
+
+
+def grass(name, base=(88, 126, 64), size=512):
+    """Летний газон: пятна разной зелени и мелкая травинка-шум."""
+    rng = rng_for(name)
+    img = solid(size, size, base)
+    light = fbm(rng, size, size, 6, 4)
+    dark = fbm(rng, size, size, 18, 4)
+    img = img + np.clip(light - 0.45, 0, 1)[..., None] * np.array((34, 40, 8))
+    img = img - np.clip(0.55 - dark, 0, 1)[..., None] * np.array((18, 30, 10))
+    img = shade(img, fbm(rng, size, size, 32, 3), 10)
+    img = speckle(img, rng, 0.02, 14)
+    return img
+
+
+def paving(name, size=512):
+    """Светлая тротуарная плитка крупных плит."""
+    return tiles(name, (172, 166, 154), (160, 154, 140), grout=(112, 108, 100),
+                 tile=128, size=size)
+
+
+def gravel(name, base=(148, 140, 128), size=512):
+    """Мелкий гравий и утоптанная земля переулков."""
+    rng = rng_for(name)
+    img = solid(size, size, base)
+    img = shade(img, fbm(rng, size, size, 10, 4), 12)
+    img = speckle(img, rng, 0.05, 22)
+    img = speckle(img, rng, 0.03, -16)
+    return img
+
+
+def leaves(name, size=256):
+    """Летняя листва деревьев и кустов."""
+    rng = rng_for(name)
+    img = Image.new("RGB", (size, size), (44, 84, 42))
+    draw = ImageDraw.Draw(img)
+    for _ in range(2200):
+        x, y = rng.integers(0, size, 2)
+        length = rng.integers(6, 14)
+        ang = rng.uniform(0, 6.28)
+        dx, dy = math.cos(ang) * length, math.sin(ang) * length
+        g = int(rng.integers(88, 146))
+        colour = (int(g * rng.uniform(0.45, 0.7)), g, int(g * rng.uniform(0.3, 0.5)))
+        for ox in (-size, 0, size):
+            for oy in (-size, 0, size):
+                draw.line([x + ox, y + oy, x + ox + dx, y + oy + dy],
+                          fill=colour, width=2)
+    return np.asarray(img, np.float32)
+
+
+def flowers(name, size=256):
+    """Клумба: зелень с мелкими яркими цветами."""
+    rng = rng_for(name)
+    img = solid(size, size, (62, 78, 46))
+    img = shade(img, fbm(rng, size, size, 10, 3), 12)
+    pil = Image.fromarray(clip8(img))
+    draw = ImageDraw.Draw(pil)
+    palette = [(238, 240, 230), (244, 200, 64), (214, 72, 84), (238, 150, 190),
+               (150, 120, 220), (246, 140, 60)]
+    for _ in range(420):
+        x, y = rng.integers(0, size, 2)
+        r = int(rng.integers(2, 5))
+        c = palette[int(rng.integers(0, len(palette)))]
+        for ox in (-size, 0, size):
+            for oy in (-size, 0, size):
+                draw.ellipse([x + ox - r, y + oy - r, x + ox + r, y + oy + r], fill=c)
+    return np.asarray(pil, np.float32)
+
+
+def water(name, base=(104, 182, 226), size=512):
+    """Летняя вода пруда и фонтанов."""
+    rng = rng_for(name)
+    img = solid(size, size, base)
+    img = shade(img, fbm(rng, size, size, 6, 4), 14)
+    streak = fbm(rng, size, size, 4, 3) * 0 + rng.random((size, 1))
+    img = img + np.clip(0.72 - streak, 0, 1)[..., None] * np.array((30, 36, 30))
+    pil = Image.fromarray(clip8(img))
+    draw = ImageDraw.Draw(pil)
+    for _ in range(90):
+        x, y = rng.integers(0, size, 2)
+        ln = int(rng.integers(14, 60))
+        for ox in (-size, 0, size):
+            for oy in (-size, 0, size):
+                draw.line([x + ox, y + oy, x + ox + ln, y + oy],
+                          fill=(178, 218, 240), width=2)
+    return np.asarray(pil, np.float32)
+
+
+def soil(name, base=(98, 74, 52), size=256):
+    """Тёмная грядковая земля."""
+    rng = rng_for(name)
+    img = solid(size, size, base)
+    img = shade(img, fbm(rng, size, size, 8, 4), 14)
+    img = speckle(img, rng, 0.03, 18)
+    ly = (np.arange(size) % 32)
+    img = img - np.where(ly < 3, 22, 0)[..., None]
     return img
 
 
@@ -548,8 +645,8 @@ def noise3(p):
     return out
 
 
-SKY_HORIZON = np.array((142, 158, 186), np.float32)
-SKY_ZENITH = np.array((34, 52, 96), np.float32)
+SKY_HORIZON = np.array((188, 216, 238), np.float32)
+SKY_ZENITH = np.array((72, 144, 224), np.float32)
 
 
 def sky_colour(d):
@@ -561,29 +658,26 @@ def sky_colour(d):
     horiz = np.hypot(x, y) + 1e-6
     west = np.clip(-x / horiz * 0.9 - y / horiz * 0.35, 0, 1) ** 3
     glow = np.exp(-((z - 0.07) / 0.085) ** 2) * west
-    col = col + glow[..., None] * np.array((92, 34, -8), np.float32)
+    col = col + glow[..., None] * np.array((40, 22, 4), np.float32)
     p = d * np.array((3.2, 3.2, 9.0))
     cloud = noise3(p) * 0.55 + noise3(p * 2.3 + 11) * 0.3 + noise3(p * 5.1 + 3) * 0.15
     cloud = np.clip((cloud - 0.52) * 3.2, 0, 1) * np.clip(z * 6, 0, 1) * \
         np.clip(1.25 - z, 0, 1)
-    cloud_col = np.array((106, 118, 150), np.float32) + glow[..., None] * \
-        np.array((70, 30, 6), np.float32)
-    col = col * (1 - cloud[..., None] * 0.8) + cloud_col * cloud[..., None] * 0.8
-    cell = np.floor(d * 260).astype(np.int64)
-    star = (_hash3(cell[..., 0], cell[..., 1], cell[..., 2]) > 0.9975) & (z > 0.3)
-    col = col + (star * np.clip((z - 0.3) * 3, 0, 1) * (1 - cloud))[..., None] * 120
+    cloud_col = np.array((242, 248, 253), np.float32) + glow[..., None] * \
+        np.array((24, 12, 2), np.float32)
+    col = col * (1 - cloud[..., None] * 0.75) + cloud_col * cloud[..., None] * 0.75
     az = np.arctan2(y, x)
     ring = np.stack([np.cos(az), np.sin(az), np.zeros_like(az)], axis=-1)
-    hills = 0.035 + 0.07 * noise3(ring * 2.6 + 40) + 0.02 * noise3(ring * 9 + 7)
+    hills = 0.004 + 0.018 * noise3(ring * 2.6 + 40) + 0.006 * noise3(ring * 9 + 7)
     far = z < hills
-    col[far] = np.array((92, 108, 140), np.float32)
+    col[far] = np.array((154, 184, 150), np.float32)
     teeth = np.abs(((az * 95 / math.pi) % 1.0) - 0.5) * 2
     size = noise3(ring * 40 + 90)
-    forest = 0.012 + 0.028 * noise3(ring * 5 + 3) + (1 - teeth) * (0.008 + 0.022 * size)
+    forest = 0.003 + 0.008 * noise3(ring * 5 + 3) + (1 - teeth) * (0.002 + 0.007 * size)
     near = z < forest
-    col[near] = np.array((46, 60, 84), np.float32)
+    col[near] = np.array((98, 142, 104), np.float32)
     ground = z < -0.004
-    col[ground] = np.array((132, 146, 172), np.float32)
+    col[ground] = np.array((116, 146, 112), np.float32)
     return col
 
 
@@ -620,20 +714,19 @@ def catalogue():
     def add(name, image, *args, **kwargs):
         m.append(Material(name, image, *args, **kwargs))
 
-    add("snow", lambda: snow("snow"), "snow", scale=0.5)
-    add("snow_path", lambda: snow_path("snow_path"), "snow", scale=0.375)
+    add("grass", lambda: grass("grass"), "grass", scale=0.5)
+    add("paving", lambda: paving("paving"), "concrete", scale=0.3)
+    add("gravel", lambda: gravel("gravel"), "dirt", scale=0.375)
+    add("leaves", lambda: leaves("leaves"), "default", scale=0.5)
+    add("flowers", lambda: flowers("flowers"), "dirt", scale=0.375)
+    add("water", lambda: water("water"), "water", scale=0.375)
+    add("soil", lambda: soil("soil"), "dirt", scale=0.375)
     add("cobble", lambda: cobble("cobble"), "concrete", scale=0.3)
-    add("asphalt", lambda: asphalt("asphalt"), "concrete", scale=0.3)
-    add("sidewalk", lambda: tiles("sidewalk", (132, 138, 146), tile=128), "concrete",
-        scale=0.375)
-    add("roadline", lambda: roadline("roadline"), "concrete", scale=0.375)
     add("stone", lambda: stone_blocks("stone"), "concrete")
-    add("ice", lambda: ice("ice"), "ice", scale=1.0)
-    add("brick_red", lambda: bricks("brick_red", (132, 74, 66), frost=0.5), "brick")
-    add("brick_dark", lambda: bricks("brick_dark", (94, 72, 70), (128, 126, 128),
-                                     frost=0.6), "brick")
-    add("brick_yellow", lambda: bricks("brick_yellow", (176, 142, 96), frost=0.4),
+    add("brick_red", lambda: bricks("brick_red", (132, 74, 66)), "brick")
+    add("brick_dark", lambda: bricks("brick_dark", (94, 72, 70), (128, 126, 128)),
         "brick")
+    add("brick_yellow", lambda: bricks("brick_yellow", (176, 142, 96)), "brick")
     add("plaster_blue", lambda: plaster("plaster_blue", (104, 130, 158)), "plaster")
     add("plaster_cream", lambda: plaster("plaster_cream", (188, 170, 134)), "plaster")
     add("plaster_green", lambda: plaster("plaster_green", (106, 138, 122)), "plaster")
@@ -657,14 +750,12 @@ def catalogue():
     add("wall_blue", lambda: interior_wall("wall_blue", (136, 154, 174)), "plaster")
     add("wall_green", lambda: interior_wall("wall_green", (168, 194, 182)), "plaster")
     add("ceiling", lambda: interior_wall("ceiling", (188, 188, 184)), "plaster")
-    add("roof_snow", lambda: roof("roof_snow", (92, 66, 62)), "snow", scale=0.375)
     add("roof_red", lambda: roof("roof_red", (116, 58, 50), snowy=False), "metal")
-    add("roof_green", lambda: roof("roof_green", (58, 92, 82), snowy=False), "metal")
+    add("roof_green", lambda: roof("roof_green", (86, 128, 106), snowy=False), "metal")
     add("metal", lambda: metal("metal", (116, 122, 132)), "metal")
     add("metal_dark", lambda: metal("metal_dark", (62, 66, 76), rivets=False), "metal")
     add("metal_red", lambda: metal("metal_red", (142, 46, 42), rivets=False), "metal")
     add("metal_green", lambda: metal("metal_green", (68, 108, 88)), "metal")
-    add("spruce", lambda: spruce("spruce"), "dirt", scale=0.5)
     add("bark", lambda: bark("bark"), "wood")
     add("carpet_red", lambda: carpet("carpet_red", (116, 34, 40), (196, 160, 90)),
         "carpet")

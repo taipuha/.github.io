@@ -1,5 +1,4 @@
-"LightmappedGeneric"
+"UnlitGeneric"
 {
 	"$basetexture" "nordgrad/sign_07"
-	"$surfaceprop" "metal"
 }

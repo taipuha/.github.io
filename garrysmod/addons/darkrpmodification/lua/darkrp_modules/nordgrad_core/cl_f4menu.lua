@@ -618,9 +618,9 @@ local function buildServerInfoPanel()
     local scroll = vgui.Create("DScrollPanel")
 
     addTextBlock(scroll, "О сервере Nordgrad RP",
-        "Зимний город rp_nordgrad: мэрия, полиция с тюрьмой, больница, МЧС, банк и служба 112. " ..
+        "Зимний город rp_nordgrad_summer: мэрия, полиция с тюрьмой, больница, МЧС, банк и служба 112. " ..
         "30 профессий, свои дома и гаражи, наручники полиции и дефибриллятор медиков. " ..
-        "Карта: rp_nordgrad. Режим: DarkRP.")
+        "Карта: rp_nordgrad_summer. Режим: DarkRP.")
 
     local laws = GAMEMODE.Config.DefaultLaws or {}
     local lawsText = ""

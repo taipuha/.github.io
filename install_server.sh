@@ -8,10 +8,10 @@
 #   1. Копирует аддоны darkrpmodification и nordgrad_content в <garrysmod>/addons/
 #   2. Синхронизирует текстуры из map/materials/ в аддон nordgrad_content
 #      (источник правды — map/materials, генерируется tools/mapgen/build.py)
-#   3. Копирует карту rp_nordgrad.bsp в <garrysmod>/maps/
+#   3. Копирует карту rp_nordgrad_summer.bsp в <garrysmod>/maps/
 #
 # Необязательно: если рядом с репозиторием лежит свежескомпилированная
-# карта без физики (map/rp_nordgrad_lit.bsp), скрипт добавит к ней
+# карта без физики (map/rp_nordgrad_summer_lit.bsp), скрипт добавит к ней
 # физику утилитой tools/physcollide.py (нужен python3) и установит результат.
 #   ./install_server.sh /path/to/garrysmod --repatch
 set -euo pipefail
@@ -46,23 +46,23 @@ rm -rf "$DEST/addons/nordgrad_content/materials/nordgrad" \
 cp -r "$ROOT/map/materials/nordgrad" "$DEST/addons/nordgrad_content/materials/"
 cp -r "$ROOT/map/materials/skybox" "$DEST/addons/nordgrad_content/materials/"
 
-BSP_SRC="$ROOT/map/rp_nordgrad.bsp"
+BSP_SRC="$ROOT/map/rp_nordgrad_summer.bsp"
 
-if [ "${2:-}" = "--repatch" ] && [ -f "$ROOT/map/rp_nordgrad_lit.bsp" ]; then
+if [ "${2:-}" = "--repatch" ] && [ -f "$ROOT/map/rp_nordgrad_summer_lit.bsp" ]; then
     echo "==> Пересборка физики для свежескомпилированной карты"
     if ! command -v python3 >/dev/null 2>&1; then
         echo "Ошибка: нужен python3 для tools/physcollide.py" >&2
         exit 1
     fi
-    python3 "$ROOT/tools/physcollide.py" "$ROOT/map/rp_nordgrad_lit.bsp" \
-        -m "$ROOT/map/materials" -o "$ROOT/map/rp_nordgrad.bsp"
-    BSP_SRC="$ROOT/map/rp_nordgrad.bsp"
+    python3 "$ROOT/tools/physcollide.py" "$ROOT/map/rp_nordgrad_summer_lit.bsp" \
+        -m "$ROOT/map/materials" -o "$ROOT/map/rp_nordgrad_summer.bsp"
+    BSP_SRC="$ROOT/map/rp_nordgrad_summer.bsp"
 fi
 
-echo "==> Карта rp_nordgrad.bsp"
-cp "$BSP_SRC" "$DEST/maps/rp_nordgrad.bsp"
+echo "==> Карта rp_nordgrad_summer.bsp"
+cp "$BSP_SRC" "$DEST/maps/rp_nordgrad_summer.bsp"
 
 echo ""
 echo "Готово. Запуск сервера, например:"
-echo "  ./srcds_run -game garrysmod +map rp_nordgrad +gamemode darkrp +hostport 27015"
+echo "  ./srcds_run -game garrysmod +map rp_nordgrad_summer +gamemode darkrp +hostport 27015"
 echo "Не забудьте: контент CS:S для оружия DarkRP и строку  gmod_language \"ru\"  в server.cfg"

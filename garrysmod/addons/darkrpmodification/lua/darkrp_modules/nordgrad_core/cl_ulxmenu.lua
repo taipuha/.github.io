@@ -330,7 +330,7 @@ function NordgradAdminUI.Open()
 
     local isSuper = ply:IsSuperAdmin()
     addActionButton("Перезапустить карту", function()
-        Derma_Query("Перезапустить карту rp_nordgrad? Все игроки будут переподключены.",
+        Derma_Query("Перезапустить карту rp_nordgrad_summer? Все игроки будут переподключены.",
             "Подтверждение",
             "Перезапустить", function()
                 sendAction("restartmap", 0)
