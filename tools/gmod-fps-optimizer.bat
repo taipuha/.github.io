@@ -147,7 +147,7 @@ del /q /f /s "%GMOD%\garrysmod\cache\*" >nul 2>&1
 del /q /f /s "%GMOD%\garrysmod\download\*" >nul 2>&1
 
 :gskip
-set "LO=-novid -nojoy -high -nosplash -malloc=system +gmod_mcore_test 1 +mat_queue_mode 2"
+set "LO=-novid -nojoy -high -nosplash -malloc=system"
 >"%USERPROFILE%\Desktop\gmod_launch_options.txt" echo %LO%
 echo %LO%| clip
 echo.
@@ -155,5 +155,5 @@ echo Параметры запуска GMod (уже в буфере обмена
 echo   %LO%
 echo.
 echo Вставьте их: Steam - Библиотека - ПКМ по Garry's Mod - Свойства - Общие - Параметры запуска.
-echo Если игра вылетает, уберите +mat_queue_mode 2.
+echo Если игра вылетает, уберите -malloc=system.
 goto :eof
