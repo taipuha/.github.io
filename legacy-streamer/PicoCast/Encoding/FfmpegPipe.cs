@@ -166,7 +166,7 @@ namespace PicoCast.Encoding
             {
                 EnsureConnected();
                 EnsureVideoConnected();
-                SafeFileHandle handle = _videoPipe.SafeFileHandle;
+                SafePipeHandle handle = _videoPipe.SafePipeHandle;
                 bool added = false;
                 handle.DangerousAddRef(ref added);
                 try
@@ -200,7 +200,7 @@ namespace PicoCast.Encoding
             {
                 EnsureConnected();
                 EnsureAudioConnected();
-                SafeFileHandle handle = _audioPipe.SafeFileHandle;
+                SafePipeHandle handle = _audioPipe.SafePipeHandle;
                 bool added = false;
                 handle.DangerousAddRef(ref added);
                 try
@@ -558,7 +558,7 @@ namespace PicoCast.Encoding
                 return;
             try
             {
-                CancelIoEx(pipe.SafeFileHandle.DangerousGetHandle(), IntPtr.Zero);
+                CancelIoEx(pipe.SafePipeHandle.DangerousGetHandle(), IntPtr.Zero);
             }
             catch { }
         }

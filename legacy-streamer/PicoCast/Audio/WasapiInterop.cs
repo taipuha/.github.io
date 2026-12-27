@@ -188,10 +188,10 @@ namespace PicoCast.Audio
 
             if (tag == 0xfffe) // WAVEFORMATEXTENSIBLE
             {
-                Guid subFormat = (Guid)Marshal.PtrToStructure(
-                    IntPtr.Add(pointer, 24),
-                    typeof(Guid));
-                tag = (int)(subFormat.Data1 & 0xffff);
+                // SubFormat is a GUID at offset 24; its first DWORD is Data1.
+                // Reading it directly also works on .NET Framework 4.8, where
+                // System.Guid does not expose a public Data1 property.
+                tag = Marshal.ReadInt32(pointer, 24) & 0xffff;
             }
 
             format.IsFloat = tag == 3;

@@ -174,9 +174,9 @@ namespace PicoCast.Audio
 
                 if (fraction < 0.0000001)
                 {
-                    short left = ReadFrame(leftIndex, frames, 0);
-                    short right = ReadFrame(leftIndex, frames, 1);
-                    WriteOutput(left, right);
+                    short leftExact = ReadFrame(leftIndex, frames, 0);
+                    short rightExact = ReadFrame(leftIndex, frames, 1);
+                    WriteOutput(leftExact, rightExact);
                     _nextSourceFrame += _sourceFramesPerOutputFrame;
                     continue;
                 }

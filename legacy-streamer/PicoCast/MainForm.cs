@@ -775,8 +775,8 @@ namespace PicoCast
                 else
                     action();
             }
-            catch (InvalidOperationException) { }
             catch (ObjectDisposedException) { }
+            catch (InvalidOperationException) { }
         }
 
         private void ShowError(Exception ex)
