@@ -13,8 +13,9 @@ tools\build.cmd
 
 For a reproducible release, pin the FFmpeg asset/version and record its SHA-256
 hash in the release notes. The default asset is
-`ffmpeg-master-latest-win64-gpl.zip`; use `-AssetName` to select another asset
-from the same release. Verify that the selected build contains `libx264`, the
+`ffmpeg-master-latest-win64-gpl-shared.zip`; use `-AssetName` to select another
+asset from the same release. The script also copies the shared build's DLLs so
+`ffmpeg.exe` can run beside PicoCast. Verify that the selected build contains `libx264`, the
 native `aac` encoder, FLV/MP4 muxers, RTMP, and Windows file/named-pipe support:
 
 ```cmd

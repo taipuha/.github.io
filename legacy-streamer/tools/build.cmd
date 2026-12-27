@@ -32,6 +32,7 @@ if errorlevel 1 (
 if errorlevel 1 exit /b 1
 
 copy /y "PicoCast\ffmpeg\ffmpeg.exe" "PicoCast\bin\x64\Release\ffmpeg.exe" >nul
+if exist "PicoCast\ffmpeg\*.dll" copy /y "PicoCast\ffmpeg\*.dll" "PicoCast\bin\x64\Release\" >nul
 if exist "PicoCast\ffmpeg\ffprobe.exe" copy /y "PicoCast\ffmpeg\ffprobe.exe" "PicoCast\bin\x64\Release\ffprobe.exe" >nul
 if exist "PicoCast\ffmpeg\licenses" xcopy /e /i /y "PicoCast\ffmpeg\licenses" "PicoCast\bin\x64\Release\licenses" >nul
 
