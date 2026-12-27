@@ -1,0 +1,47 @@
+name: PicoCast Windows build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "arena/0b1639b1-github-io"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Download Windows FFmpeg
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File legacy-streamer/tools/fetch-ffmpeg.ps1
+
+      - name: Build and package PicoCast
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File legacy-streamer/tools/package.ps1
+
+      - name: Verify Windows outputs
+        shell: pwsh
+        run: |
+          $exe = 'legacy-streamer/PicoCast/bin/x64/Release/PicoCast.exe'
+          $package = 'legacy-streamer/dist/PicoCast-win64.zip'
+          if (-not (Test-Path $exe)) { throw "PicoCast.exe was not produced." }
+          if (-not (Test-Path $package)) { throw "PicoCast-win64.zip was not produced." }
+          Get-Item $exe, $package | Select-Object FullName, Length
+
+      - name: Upload Windows executable artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: PicoCast-win64
+          path: |
+            legacy-streamer/dist/PicoCast-win64.zip
+            legacy-streamer/PicoCast/bin/x64/Release/PicoCast.exe
+          if-no-files-found: error
+          retention-days: 14

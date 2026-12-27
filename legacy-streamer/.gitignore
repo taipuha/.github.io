@@ -1,0 +1,7 @@
+.venv/
+PicoCast/bin/
+PicoCast/obj/
+PicoCast/ffmpeg/
+dist/
+*.user
+*.suo
