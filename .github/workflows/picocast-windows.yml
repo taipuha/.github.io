@@ -86,6 +86,25 @@ jobs:
             throw
           }
 
+      - name: Report screenshot capture result
+        if: always()
+        shell: powershell
+        run: |
+          $errorPath = 'legacy-streamer/dist/screenshot-error.txt'
+          $imagePath = 'legacy-streamer/dist/PicoCast-screenshot.png'
+          if (Test-Path $errorPath) {
+            $text = Get-Content $errorPath -Raw
+            if ($text.Length -gt 2000) { $text = $text.Substring(0, 2000) }
+            $escaped = $text.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Host "::warning::$escaped"
+          }
+          elseif (Test-Path $imagePath) {
+            Write-Host '::notice::PicoCast screenshot captured.'
+          }
+          else {
+            Write-Host '::warning::PicoCast screenshot file was not produced.'
+          }
+
       - name: Publish PicoCast Windows release
         if: success()
         shell: bash
