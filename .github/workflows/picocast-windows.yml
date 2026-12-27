@@ -35,7 +35,17 @@ jobs:
 
       - name: Build and package PicoCast
         shell: pwsh
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File legacy-streamer/tools/package.ps1
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Path 'legacy-streamer/dist' -Force | Out-Null
+          try {
+            & './legacy-streamer/tools/package.ps1' 2>&1 | Tee-Object -FilePath 'legacy-streamer/dist/build-output.log'
+            if ($LASTEXITCODE -ne 0) { throw "PicoCast packaging exited with code $LASTEXITCODE" }
+          }
+          catch {
+            $_.Exception.ToString() | Out-File -FilePath 'legacy-streamer/dist/build-step-error.txt' -Encoding utf8
+            throw
+          }
 
       - name: Verify Windows outputs
         shell: pwsh
@@ -54,6 +64,8 @@ jobs:
           path: |
             legacy-streamer/PicoCast/ffmpeg/ffmpeg-download-error.txt
             legacy-streamer/dist/ffmpeg-step-error.txt
+            legacy-streamer/dist/build-output.log
+            legacy-streamer/dist/build-step-error.txt
           if-no-files-found: warn
           retention-days: 7
 
