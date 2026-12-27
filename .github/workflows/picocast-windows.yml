@@ -69,6 +69,23 @@ jobs:
           if (-not (Test-Path $package)) { throw "PicoCast-win64.zip was not produced." }
           Get-Item $exe, $package | Select-Object FullName, Length
 
+      - name: Capture PicoCast screenshot
+        if: success()
+        continue-on-error: true
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          try {
+            & './legacy-streamer/tools/capture-screenshot.ps1' `
+              -ExePath 'legacy-streamer/PicoCast/bin/x64/Release/PicoCast.exe' `
+              -OutputPath 'legacy-streamer/dist/PicoCast-screenshot.png'
+          }
+          catch {
+            New-Item -ItemType Directory -Path 'legacy-streamer/dist' -Force | Out-Null
+            $_.Exception.ToString() | Out-File -FilePath 'legacy-streamer/dist/screenshot-error.txt' -Encoding utf8
+            throw
+          }
+
       - name: Publish PicoCast Windows release
         if: success()
         shell: bash
@@ -78,10 +95,14 @@ jobs:
           tag="picocast-windows-latest"
           exe="legacy-streamer/PicoCast/bin/x64/Release/PicoCast.exe"
           package="legacy-streamer/dist/PicoCast-win64.zip"
+          assets=("$package" "$exe")
+          if [[ -f "legacy-streamer/dist/PicoCast-screenshot.png" ]]; then
+            assets+=("legacy-streamer/dist/PicoCast-screenshot.png")
+          fi
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" "$package" "$exe" --clobber
+            gh release upload "$tag" "${assets[@]}" --clobber
           else
-            gh release create "$tag" "$package" "$exe" \
+            gh release create "$tag" "${assets[@]}" \
               --target "${{ github.sha }}" \
               --title "PicoCast Windows x64" \
               --notes "Windows x64 build with FFmpeg shared runtime." \
@@ -98,6 +119,7 @@ jobs:
             legacy-streamer/dist/ffmpeg-step-error.txt
             legacy-streamer/dist/build-output.log
             legacy-streamer/dist/build-step-error.txt
+            legacy-streamer/dist/screenshot-error.txt
           if-no-files-found: warn
           retention-days: 7
 
