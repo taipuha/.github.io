@@ -8,25 +8,22 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $headers = @{
     'User-Agent' = 'PicoCast-ffmpeg-fetch'
-    'Accept' = 'application/vnd.github+json'
 }
 
 # BtbN publishes Windows GPL builds with libx264 and the native AAC encoder.
-# Pin AssetName/release after validating the exact binary on the target PC.
-$release = Invoke-RestMethod `
-    -Uri 'https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/latest' `
-    -Headers $headers
-$asset = $release.assets | Where-Object { $_.name -eq $AssetName } | Select-Object -First 1
-if ($null -eq $asset) {
-    throw "Asset '$AssetName' was not found in the latest FFmpeg-Builds release."
-}
+# Use the release download endpoint directly: unauthenticated GitHub API calls
+# can be rate-limited on hosted runners. Pin AssetName for reproducible builds.
+$downloadUrl = "https://github.com/BtbN/FFmpeg-Builds/releases/latest/download/$AssetName"
 
 $temp = Join-Path ([IO.Path]::GetTempPath()) ("PicoCast-ffmpeg-" + [guid]::NewGuid().ToString('N'))
 $zip = "$temp.zip"
 New-Item -ItemType Directory -Path $temp -Force | Out-Null
 try {
-    Write-Host "Downloading $($asset.name) ..."
-    Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zip -Headers $headers
+    Write-Host "Downloading $downloadUrl ..."
+    Invoke-WebRequest -Uri $downloadUrl -OutFile $zip -Headers $headers -UseBasicParsing
+    if (-not (Test-Path $zip) -or (Get-Item $zip).Length -eq 0) {
+        throw 'The FFmpeg download produced an empty file.'
+    }
     Expand-Archive -Path $zip -DestinationPath $temp -Force
 
     $ffmpeg = Get-ChildItem -Path $temp -Filter 'ffmpeg.exe' -Recurse | Select-Object -First 1
