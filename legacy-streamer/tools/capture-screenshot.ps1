@@ -5,7 +5,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName 'System.Windows.Forms','System.Drawing' -TypeDefinition @'
+Add-Type -ReferencedAssemblies 'System.Windows.Forms','System.Drawing' -TypeDefinition @'
 using System;
 using System.Drawing;
 using System.Drawing.Imaging;
