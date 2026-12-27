@@ -47,6 +47,19 @@ jobs:
             throw
           }
 
+      - name: Publish compiler errors as annotations
+        if: failure()
+        shell: pwsh
+        run: |
+          $logPath = 'legacy-streamer/dist/build-output.log'
+          if (Test-Path $logPath) {
+            Get-Content $logPath | Where-Object { $_ -match 'error|Error|CS[0-9]{4}|failed|Failed' } |
+              Select-Object -First 100 | ForEach-Object {
+                $escaped = $_.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+                Write-Host "::error::$escaped"
+              }
+          }
+
       - name: Verify Windows outputs
         shell: pwsh
         run: |
