@@ -21,7 +21,17 @@ jobs:
 
       - name: Download Windows FFmpeg
         shell: pwsh
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File legacy-streamer/tools/fetch-ffmpeg.ps1
+        run: |
+          $ErrorActionPreference = 'Stop'
+          try {
+            & './legacy-streamer/tools/fetch-ffmpeg.ps1'
+            if ($LASTEXITCODE -ne 0) { throw "FFmpeg setup exited with code $LASTEXITCODE" }
+          }
+          catch {
+            New-Item -ItemType Directory -Path 'legacy-streamer/dist' -Force | Out-Null
+            $_.Exception.ToString() | Out-File -FilePath 'legacy-streamer/dist/ffmpeg-step-error.txt' -Encoding utf8
+            throw
+          }
 
       - name: Build and package PicoCast
         shell: pwsh
@@ -41,7 +51,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: PicoCast-download-diagnostics
-          path: legacy-streamer/PicoCast/ffmpeg/ffmpeg-download-error.txt
+          path: |
+            legacy-streamer/PicoCast/ffmpeg/ffmpeg-download-error.txt
+            legacy-streamer/dist/ffmpeg-step-error.txt
           if-no-files-found: warn
           retention-days: 7
 
